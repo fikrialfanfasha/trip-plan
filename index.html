@@ -1,0 +1,3118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip Planner</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<style>
+:root{
+  --bg:#F4F7FC;
+  --bg-grad-a:#F4F7FC;
+  --bg-grad-b:#EAF0FF;
+  --text:#0E1726;
+  --muted:#5A6B85;
+  --border:rgba(79,140,255,.25);
+  --border-solid:#D6E2F5;
+  --primary:#4F8CFF;
+  --primary-dark:#2F6FE0;
+  --secondary:#8B5CF6;
+  --success:#2FD9C4;
+  --success-text:#0E8C7E;
+  --danger:#E5484D;
+  --danger-dark:#C22F35;
+  --glass:rgba(255,255,255,.6);
+  --glass-strong:rgba(255,255,255,.82);
+  --radius:14px;
+  --radius-sm:10px;
+  --glow:0 0 12px rgba(79,140,255,.35);
+  --shadow:0 2px 6px rgba(14,23,38,.05),0 12px 32px rgba(79,140,255,.10);
+  --font-head:'Bahnschrift','Segoe UI Variable','Segoe UI',system-ui,sans-serif;
+  --font-body:'Segoe UI Variable','Segoe UI',system-ui,-apple-system,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;color:var(--text);font-family:var(--font-body);font-size:15px;line-height:1.55;
+  background:linear-gradient(135deg,var(--bg-grad-a),var(--bg-grad-b));
+  background-attachment:fixed;min-height:100vh}
+h1,h2,h3{line-height:1.25;font-family:var(--font-head);letter-spacing:-.01em}
+#app{max-width:1080px;margin:0 auto;padding:24px 16px 8px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;
+  scroll-margin-top:76px}
+.card h2{margin:0 0 14px;font-size:1.15rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600}
+.card h2 .fa-solid,.card h2 .fa-regular{color:var(--primary);font-size:1rem}
+.card h2 .fa-solid.fa-wallet{color:var(--secondary)}
+
+/* Forms */
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:.9rem;font-weight:600;color:#33415C;min-width:0}
+.field .label{display:block}
+.req{color:var(--danger)}
+input[type="text"],input[type="number"],input[type="date"],input[type="time"],select,textarea{
+  font:inherit;font-weight:400;color:var(--text);background:rgba(255,255,255,.85);border:1px solid var(--border-solid);
+  border-radius:var(--radius-sm);padding:9px 11px;width:100%;min-width:0;
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);background:#fff;
+  box-shadow:0 0 0 3px rgba(79,140,255,.18)}
+input.invalid,select.invalid,textarea.invalid{border-color:var(--danger);background:#FFF5F6;
+  box-shadow:0 0 0 3px rgba(229,72,77,.12)}
+.error{color:var(--danger);font-size:.8rem;font-weight:500}
+.error:empty{display:none}
+.hint{color:var(--muted);font-size:.85rem;font-weight:400}
+.row-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-weight:600;font-size:.9rem;
+  padding:9px 14px;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer;text-decoration:none;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;
+  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;min-height:38px}
+.btn:hover{transform:scale(1.02);box-shadow:var(--glow);filter:brightness(1.04)}
+.btn:active{transform:scale(.99)}
+.btn.secondary{background:rgba(255,255,255,.75);color:var(--text);border-color:var(--border-solid)}
+.btn.secondary:hover{background:#fff;box-shadow:0 0 12px rgba(79,140,255,.22)}
+.btn.danger{background:linear-gradient(135deg,var(--danger),#F0705F)}
+.btn.danger:hover{box-shadow:0 0 12px rgba(229,72,77,.35)}
+.btn.small{padding:5px 10px;font-size:.8rem;min-height:32px}
+.btn.big{padding:14px 24px;font-size:1rem;min-height:48px}
+.btn.icon{padding:0;background:rgba(255,255,255,.8);color:var(--text);border-color:var(--border-solid);
+  font-size:.85rem;line-height:1;width:34px;height:34px;min-height:34px;flex:0 0 auto}
+.btn.icon:hover{background:#fff;box-shadow:0 0 10px rgba(79,140,255,.28)}
+.btn.icon.danger-icon{color:var(--danger)}
+.btn.icon.danger-icon:hover{box-shadow:0 0 10px rgba(229,72,77,.3)}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+.empty-state{display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 16px;
+  border:2px dashed var(--border);border-radius:var(--radius);color:var(--muted);text-align:center;
+  background:rgba(255,255,255,.4)}
+.empty-state p{margin:0}
+.empty-state .empty-icon{font-size:1.6rem;color:var(--primary);opacity:.7}
+
+/* Map */
+.search-row{display:flex;gap:8px;position:relative}
+.search-row input{flex:1}
+.search-results{list-style:none;margin:8px 0 0;padding:6px;display:flex;flex-direction:column;gap:4px;
+  background:var(--glass-strong);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:var(--shadow)}
+.search-loading{display:flex;align-items:center;gap:8px;padding:6px 2px;color:var(--muted);font-size:.85rem}
+.search-results li{margin:0}
+.search-result{width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:8px;
+  padding:9px 10px;font:inherit;font-size:.85rem;cursor:pointer;color:var(--text);transition:background .15s,border-color .15s}
+.search-result:hover,.search-result:focus{background:rgba(79,140,255,.1);border-color:var(--border);outline:none}
+.search-result .result-area{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.search-spinner{width:16px;height:16px;border:2px solid rgba(79,140,255,.25);border-top-color:var(--primary);
+  border-radius:50%;animation:spin .7s linear infinite;flex:0 0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.selected-place{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+  background:rgba(79,140,255,.1);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;margin-top:10px;font-size:.88rem}
+.coordinate-fallback{display:flex;flex-direction:column;gap:9px;margin-top:10px;padding:12px;
+  background:rgba(255,255,255,.65);border:1px solid var(--border);border-radius:var(--radius-sm)}
+.coordinate-fallback p{margin:0;color:var(--muted);font-size:.84rem}
+.coordinate-fallback .maps-link{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;
+  color:var(--primary-dark);font-weight:600;text-decoration:none}
+.coordinate-fallback .maps-link:hover{text-decoration:underline}
+.coordinate-entry{display:flex;gap:8px;align-items:flex-end}
+.coordinate-entry .field{flex:1;min-width:0}
+.coordinate-entry .btn{flex:0 0 auto}
+.coordinate-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.coordinate-form .field{min-width:0}
+.coordinate-form .error{grid-column:1 / -1}
+.coordinate-fallback .error{font-size:.8rem}
+.coordinate-fallback-cta{align-self:flex-start;margin-top:8px}
+.map-wrap{position:relative;margin-top:12px}
+#map{height:380px;border-radius:var(--radius);border:1px solid var(--border);z-index:0}
+#map[hidden]{display:none}
+.map-fallback{display:flex;align-items:center;justify-content:center;height:380px;border:2px dashed var(--border);
+  border-radius:var(--radius);background:rgba(255,255,255,.5);color:var(--muted);text-align:center;padding:20px}
+.map-fallback[hidden]{display:none}
+.location-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.location-row{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:10px 12px;background:rgba(255,255,255,.7);transition:box-shadow .18s,border-color .18s}
+.location-row:hover{border-color:rgba(79,140,255,.45);box-shadow:0 0 12px rgba(79,140,255,.14)}
+.location-row .loc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.loc-name{font-weight:600;overflow-wrap:anywhere}
+.loc-note{color:var(--muted);font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.loc-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.loc-actions a{font-size:.8rem;color:var(--primary);text-decoration:none}
+.loc-actions a:hover{text-decoration:underline}
+.visited-badge{font-size:.72rem;font-weight:600;color:var(--success-text);background:rgba(47,217,196,.14);
+  border:1px solid rgba(47,217,196,.45);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.loc-visited{width:20px;height:20px;margin-top:3px;accent-color:var(--primary);flex:0 0 auto}
+.loc-visited{width:44px;height:44px;margin:-10px 0 0 -10px;cursor:pointer}
+.popup-form{display:flex;flex-direction:column;gap:6px;min-width:200px}
+.popup-form label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600}
+.popup-form input,.popup-form textarea{font-size:.85rem;padding:6px 8px}
+.popup-actions{display:flex;gap:6px;margin-top:4px}
+.popup-content{display:flex;flex-direction:column;gap:4px;min-width:160px}
+.popup-content p{margin:0;font-size:.85rem}
+.popup-note{color:#475569;white-space:pre-wrap}
+.popup-status{font-size:.8rem;color:var(--success-text)}
+.leaflet-popup-content-wrapper{border-radius:var(--radius-sm);box-shadow:var(--shadow)}
+.map-pin-icon{background:none;border:none}
+.map-pin-icon i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50% 50% 50% 4px;
+  transform:rotate(-45deg);background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;
+  font-size:.8rem;box-shadow:0 2px 8px rgba(14,23,38,.28)}
+.map-pin-icon i::before{transform:rotate(45deg)}
+.map-pin-icon.origin i{background:linear-gradient(135deg,#F59E0B,#F97316);border-radius:50%}
+.map-pin-icon.origin i::before{transform:none}
+.marker-drop{animation:markerDrop .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes markerDrop{0%{opacity:0;transform:translateY(-18px) scale(.7)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.marker-pulse::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--primary);
+  animation:pulseRing .9s ease-out 1 forwards;pointer-events:none}
+@keyframes pulseRing{0%{opacity:.85;transform:scale(.6)}100%{opacity:0;transform:scale(1.9)}}
+
+/* Itinerary */
+.day-card{border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;
+  background:rgba(255,255,255,.55);transition:box-shadow .2s,border-color .2s}
+.day-card:hover{border-color:rgba(79,140,255,.4)}
+.day-header{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(79,140,255,.07);
+  border-bottom:1px solid var(--border);flex-wrap:wrap}
+.day-title{margin:0;font-size:1rem;flex:1;min-width:140px;font-weight:600}
+.day-date{width:auto;max-width:160px}
+.day-toggle{background:none;border:none;font-size:.9rem;cursor:pointer;padding:6px;color:var(--primary);
+  border-radius:8px;transition:background .15s,transform .2s;width:32px;height:32px;flex:0 0 auto}
+.day-toggle:hover{background:rgba(79,140,255,.12)}
+.day-toggle[aria-expanded="true"]{transform:rotate(0)}
+.day-body{padding:12px;overflow:hidden;transition:height .28s ease,opacity .28s ease}
+.itinerary-toolbar{display:flex;justify-content:flex-end;margin-bottom:10px}
+.activity-list{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.activity{border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;background:rgba(255,255,255,.72);
+  transition:box-shadow .18s,border-color .18s}
+.activity:hover{border-color:rgba(79,140,255,.4);box-shadow:0 0 12px rgba(79,140,255,.12)}
+.activity-main{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px}
+.act-note,.act-location,.map-link{grid-column:1 / -1}
+.activity-main .error{grid-column:1 / -1}
+.act-location{max-width:280px}
+.map-link{font-size:.85rem;color:var(--primary);text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+.map-link:hover{text-decoration:underline}
+.act-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+
+/* Budget */
+.budget-top{margin-bottom:6px}
+.budget-empty{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.inline-field{max-width:260px}
+.budget-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:12px}
+.budget-form .field{flex:1 1 160px;min-width:140px}
+.budget-submit{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+.table-scroll{overflow-x:auto;margin-top:14px;border-radius:var(--radius-sm)}
+.data-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.data-table th,.data-table td{padding:8px 10px;border-bottom:1px solid rgba(79,140,255,.14);text-align:left;vertical-align:top}
+.data-table th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.data-table tbody tr:nth-child(even){background:rgba(79,140,255,.045)}
+.data-table .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cat-label{display:inline-flex;align-items:center;gap:7px}
+.cat-label i{color:var(--primary);width:16px;text-align:center}
+.summary{margin-top:14px;border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.summary-group{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.summary-row{display:flex;justify-content:space-between;gap:12px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.summary-row.total{font-weight:700;border-top:1px solid var(--border);padding-top:6px}
+.summary-row.positive{color:var(--success-text);font-weight:600}
+.summary-row.negative{color:var(--danger);font-weight:600}
+.summary-row.per-person{color:var(--muted);font-size:.88rem}
+
+/* Checklists */
+.quick-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.quick-add input[type="text"]{flex:1 1 200px}
+.quick-add select{flex:0 0 170px;width:auto}
+.quick-add .error{flex-basis:100%}
+.packing-group{margin-bottom:16px}
+.group-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.group-header h3{margin:0;font-size:.95rem;display:flex;align-items:center;gap:7px;font-weight:600}
+.group-header h3 i{color:var(--primary);width:16px;text-align:center}
+.traveler-list{display:flex;flex-direction:column;gap:8px}
+.traveler-row{display:flex;gap:8px;align-items:center}
+.traveler-row input{flex:1}
+.progress-badge{font-size:.78rem;font-weight:600;color:var(--primary);background:rgba(79,140,255,.12);
+  border:1px solid var(--border);border-radius:999px;padding:2px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.progress-track{height:6px;border-radius:999px;background:rgba(79,140,255,.14);overflow:hidden;margin:0 0 8px}
+.progress-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--primary),var(--success));
+  transition:width .45s cubic-bezier(.4,0,.2,1)}
+.check-row{display:flex;align-items:center;gap:10px;padding:4px;border-bottom:1px solid rgba(79,140,255,.12);min-height:44px}
+.check-row.editing{flex-wrap:wrap}
+.check-label{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;font-weight:400;min-width:0;min-height:44px}
+.check-label input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.check-box{width:26px;height:26px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  position:relative;color:var(--muted)}
+.check-box i{position:absolute;font-size:1.25rem;transform:scale(.55);opacity:0;
+  transition:transform .22s cubic-bezier(.2,.9,.3,1.4),opacity .15s}
+.check-label input:not(:checked) + .check-box .fa-circle{transform:scale(1);opacity:1}
+.check-label input:checked + .check-box .fa-circle-check{transform:scale(1);opacity:1;color:var(--success-text)}
+.check-label:hover .check-box{color:var(--primary)}
+.check-label input:focus-visible + .check-box{box-shadow:0 0 0 3px rgba(79,140,255,.3)}
+.check-label span{overflow-wrap:anywhere}
+.checked-text{text-decoration:line-through;color:var(--muted)}
+.row-actions-inline{display:flex;gap:6px;align-items:center}
+.doc-edit-name{flex:1 1 200px}
+.doc-icon{color:var(--primary);width:18px;text-align:center;flex:0 0 auto}
+
+/* Footer */
+.app-footer{max-width:1080px;margin:0 auto;padding:8px 16px 40px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+.footer-actions{display:flex;flex-wrap:wrap;gap:8px}
+.danger-zone{margin-left:auto}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:rgba(14,23,38,.94);color:#fff;
+  padding:11px 18px;border-radius:var(--radius-sm);font-size:.9rem;box-shadow:0 8px 24px rgba(14,23,38,.28);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:2000;max-width:calc(100% - 32px);
+  text-align:center;display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast.error{background:var(--danger)}
+.toast-undo{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font:inherit;
+  font-weight:600;font-size:.85rem;padding:5px 12px;border-radius:999px;cursor:pointer;transition:background .15s}
+.toast-undo:hover{background:rgba(255,255,255,.3)}
+
+.print-only{display:none}
+
+/* Jump nav */
+.jump-nav{position:sticky;top:0;z-index:900;background:rgba(244,247,252,.82);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);padding:8px 12px}
+.jump-nav-inner{max-width:1080px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.jump-nav-inner::-webkit-scrollbar{display:none}
+.jump-link{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;
+  font-size:.85rem;font-weight:600;color:var(--muted);text-decoration:none;white-space:nowrap;
+  border:1px solid transparent;transition:color .18s,background .18s,border-color .18s,box-shadow .18s;min-height:38px}
+.jump-link i{font-size:.85rem}
+.jump-link:hover{color:var(--primary);background:rgba(79,140,255,.1)}
+.jump-link.active{color:#fff;background:linear-gradient(135deg,var(--primary),var(--secondary));
+  border-color:transparent;box-shadow:var(--glow)}
+
+/* Readiness panel */
+.readiness{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.readiness-item{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:rgba(255,255,255,.62);cursor:pointer;text-align:left;
+  font:inherit;transition:border-color .18s,box-shadow .18s,transform .18s}
+.readiness-item:hover{border-color:rgba(79,140,255,.5);box-shadow:0 0 12px rgba(79,140,255,.16);transform:translateY(-1px)}
+.readiness-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;
+  display:flex;align-items:center;gap:6px}
+.readiness-label i{color:var(--primary)}
+.readiness-value{font-size:.92rem;font-weight:600;font-variant-numeric:tabular-nums}
+.readiness-value.muted{color:var(--muted);font-weight:500}
+.readiness-value.positive{color:var(--success-text)}
+.readiness-value.negative{color:var(--danger)}
+
+/* Reveal on load */
+.reveal{opacity:0;transform:translateY(14px)}
+.reveal.is-visible{animation:revealUp .5s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes revealUp{to{opacity:1;transform:translateY(0)}}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
+    transition-duration:.001ms !important}
+  .reveal{opacity:1;transform:none}
+}
+
+/* Responsive */
+@media (max-width: 768px){
+  #app{padding:14px 10px 4px;gap:12px}
+  .card{padding:14px;border-radius:12px;scroll-margin-top:64px}
+  .form-grid{grid-template-columns:1fr}
+  .activity-main{grid-template-columns:1fr}
+  .day-header{gap:8px}
+  .day-title{flex-basis:100%}
+  .day-date{max-width:none;flex:1 1 140px}
+  .search-row{flex-wrap:wrap}
+  .search-row .btn{flex:1 1 100%}
+  .coordinate-entry{align-items:stretch;flex-direction:column}
+  .coordinate-entry .btn{width:100%}
+  .coordinate-form{grid-template-columns:1fr}
+  .coordinate-form .error{grid-column:auto}
+  #map,.map-fallback{height:300px}
+  .location-row{flex-wrap:wrap}
+  .loc-actions{width:100%;justify-content:flex-start}
+  .budget-form .field{flex:1 1 100%}
+  .budget-submit{width:100%}
+  .budget-submit .btn{width:100%}
+  .quick-add select{flex:1 1 100%;width:100%}
+  .quick-add .btn{flex:1 1 100%}
+  .app-footer{flex-direction:column;align-items:stretch;padding:8px 10px 32px}
+  .footer-actions{flex-direction:column}
+  .footer-actions .btn{width:100%}
+  .danger-zone{margin-left:0}
+  .danger-zone .btn{width:100%}
+  .data-table{font-size:.85rem}
+  .data-table th,.data-table td{padding:7px 6px}
+  .jump-nav{padding:6px 8px}
+  .jump-link{padding:8px 11px;font-size:.8rem}
+  .readiness{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .btn{min-height:44px}
+  .btn.icon{width:44px;height:44px;min-height:44px}
+  .btn.small{min-height:44px}
+  .day-toggle{width:44px;height:44px}
+  .jump-link{min-height:44px}
+  .search-result{min-height:44px}
+  .toast-undo{min-height:44px}
+  .check-row,.check-label{min-height:48px}
+  .check-box{width:26px;height:26px}
+}
+
+/* Print */
+@media print{
+  @page{margin:2cm 1.8cm}
+  html,body{background:#fff !important;color:#000 !important;font-size:10.5pt;font-family:Georgia,'Times New Roman',serif}
+  #app{max-width:none;padding:0;gap:0;display:block}
+  .no-print,.toast,.leaflet-container,.map-wrap,.search-row,.search-results,.selected-place,
+  .map-note,.empty-state,.btn,input,select,textarea,.day-toggle,.row-actions,.act-actions,
+  .loc-actions,.quick-add,.itinerary-toolbar,.app-footer,.error,.hint,.jump-nav,.readiness,
+  .progress-track,.progress-badge,.check-box,.toast-undo{display:none !important}
+  .print-only{display:block !important}
+  .reveal{opacity:1 !important;transform:none !important;animation:none !important}
+  .card{border:none;box-shadow:none;border-radius:0;padding:0 0 10pt;margin:0 0 14pt;
+    background:#fff !important;backdrop-filter:none !important;break-inside:auto}
+  .card h2{font-size:12.5pt;border-top:2pt solid #4F8CFF;border-bottom:none;padding-top:5pt;
+    padding-bottom:2pt;margin:0 0 8pt;color:#0E1726;font-family:Georgia,serif;font-weight:700}
+  .card h2 i{color:#4F8CFF;margin-right:4pt}
+  #print-cover{display:block !important;padding-bottom:12pt;margin-bottom:16pt;border-bottom:1pt solid #C9D6E8}
+  #print-cover h1{font-size:26pt;margin:0 0 6pt;color:#0E1726;font-family:Georgia,'Times New Roman',serif;
+    font-weight:700;letter-spacing:-.01em}
+  #print-cover .cover-rule{height:3pt;width:64pt;background:#4F8CFF;margin:0 0 8pt;border-radius:2pt}
+  .cover-route{font-size:12.5pt;font-weight:600;margin:0 0 4pt;color:#0E1726}
+  .cover-meta{margin:0;color:#3D4C63;font-size:10pt}
+  .print-dl{display:grid;grid-template-columns:38mm 1fr;gap:2pt 8pt;margin:0}
+  .print-dl dt{font-weight:700;color:#0E1726}
+  .print-dl dd{margin:0;color:#0E1726}
+  .print-list{margin:0;padding-left:0;list-style:none}
+  .print-list li{margin-bottom:4pt;color:#0E1726;break-inside:avoid;padding-left:0}
+  .print-list.locations{counter-reset:location}
+  .print-list.locations li{counter-increment:location}
+  .print-list.locations .loc-num{font-weight:700;color:#4F8CFF}
+  .print-list.locations .fa-location-dot{color:#4F8CFF}
+  .print-list .loc-num{font-weight:700;color:#4F8CFF;margin-right:4pt}
+  .print-status{font-weight:600;color:#0E1726}
+  .print-status.done{color:#0E8C7E}
+  .print-day{break-inside:avoid;page-break-inside:avoid;margin-bottom:10pt;padding:0 0 0 12pt;
+    border-left:2pt solid #4F8CFF}
+  .print-day h3{margin:0 0 5pt;font-size:11pt;color:#0E1726;font-family:Georgia,serif}
+  .print-timeline{list-style:none;margin:0;padding:0}
+  .print-timeline li{position:relative;padding-left:12pt;margin-bottom:5pt;break-inside:avoid}
+  .print-timeline li::before{content:"";position:absolute;left:-17pt;top:4pt;width:6pt;height:6pt;
+    border-radius:50%;background:#4F8CFF;border:1.5pt solid #fff}
+  .print-time{font-weight:700;font-variant-numeric:tabular-nums}
+  .print-loc{font-style:italic;color:#3D4C63}
+  .print-note{font-size:9.5pt;color:#3D4C63;margin-top:1pt}
+  .print-table{width:100%;border-collapse:collapse;font-size:10pt}
+  .print-table th,.print-table td{border-bottom:.75pt solid #C9D6E8;padding:4pt 6pt;color:#0E1726}
+  .print-table th{background:#F0F4FB !important;font-weight:700;text-align:left;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-table tbody tr:nth-child(even){background:#FAFCFF !important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-table .num{text-align:right;font-variant-numeric:tabular-nums}
+  .print-grand td{font-weight:700;border-top:1.5pt solid #0E1726;border-bottom:1.5pt solid #0E1726}
+  .print-grand td.num{color:#4F8CFF}
+  .print-checklist{list-style:none;margin:0;padding:0}
+  .print-checklist li{margin-bottom:2.5pt;color:#0E1726;break-inside:avoid}
+  .print-checklist .fa-circle-check{color:#0E8C7E;margin-right:4pt}
+  .print-checklist .fa-circle{color:#7A8AA0;margin-right:4pt}
+  .print-group{margin-bottom:8pt;break-inside:avoid}
+  .print-group h3{margin:0 0 3pt;font-size:10.5pt;color:#0E1726;font-family:Georgia,serif}
+  .print-empty{color:#5A6B85;font-style:italic;margin:0}
+  .print-footer{display:block !important;position:fixed;bottom:0;left:0;right:0;text-align:right;
+    font-size:8pt;color:#9AA7B8;border-top:.5pt solid #DCE5F2;padding-top:2pt}
+  .print-footer::after{content:" · Halaman " counter(page)}
+  a{color:#0E1726 !important;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<nav class="jump-nav no-print" id="jump-nav" aria-label="Navigasi section">
+  <div class="jump-nav-inner">
+    <a href="#trip-info-section" class="jump-link" data-target="trip-info-section"><i class="fa-solid fa-circle-info"></i><span>Info</span></a>
+    <a href="#map-section" class="jump-link" data-target="map-section"><i class="fa-solid fa-map-location-dot"></i><span>Peta</span></a>
+    <a href="#itinerary-section" class="jump-link" data-target="itinerary-section"><i class="fa-solid fa-calendar-days"></i><span>Itinerary</span></a>
+    <a href="#budget-section" class="jump-link" data-target="budget-section"><i class="fa-solid fa-wallet"></i><span>Budget</span></a>
+    <a href="#packing-section" class="jump-link" data-target="packing-section"><i class="fa-solid fa-suitcase-rolling"></i><span>Packing</span></a>
+    <a href="#documents-section" class="jump-link" data-target="documents-section"><i class="fa-solid fa-file-contract"></i><span>Dokumen</span></a>
+  </div>
+</nav>
+
+<main id="app">
+  <div id="print-cover" class="print-only"></div>
+
+  <section class="card reveal" id="trip-info-section">
+    <h2><i class="fa-solid fa-circle-info"></i> Info Trip</h2>
+    <div class="readiness no-print" id="readiness-panel"></div>
+    <div class="no-print" id="trip-info-body"></div>
+    <div class="print-only" id="print-trip-info"></div>
+  </section>
+
+  <section class="card reveal" id="map-section">
+    <h2><i class="fa-solid fa-map-location-dot"></i> Peta &amp; Lokasi Kunjungan</h2>
+    <div class="no-print" id="map-body"></div>
+    <div class="print-only" id="print-locations"></div>
+  </section>
+
+  <section class="card reveal" id="itinerary-section">
+    <h2><i class="fa-solid fa-calendar-days"></i> Itinerary</h2>
+    <div class="no-print" id="itinerary-body"></div>
+    <div class="print-only" id="print-itinerary"></div>
+  </section>
+
+  <section class="card reveal" id="budget-section">
+    <h2><i class="fa-solid fa-wallet"></i> Budget</h2>
+    <div class="no-print" id="budget-body"></div>
+    <div class="print-only" id="print-budget"></div>
+  </section>
+
+  <section class="card reveal" id="packing-section">
+    <h2><i class="fa-solid fa-suitcase-rolling"></i> Packing List <span id="packing-progress" class="progress-badge"></span></h2>
+    <div class="no-print" id="packing-body"></div>
+    <div class="print-only" id="print-packing"></div>
+  </section>
+
+  <section class="card reveal" id="documents-section">
+    <h2><i class="fa-solid fa-file-contract"></i> Checklist Dokumen</h2>
+    <div class="no-print" id="documents-body"></div>
+    <div class="print-only" id="print-documents"></div>
+  </section>
+</main>
+
+<footer class="app-footer no-print" id="app-footer"></footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div class="print-only print-footer"><span class="print-footer-trip"></span></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'tripPlannerData';
+  var SAVE_DELAY = 500;
+  var BUDGET_CATEGORIES = ['Transport', 'Akomodasi', 'Makan', 'Tiket/Aktivitas', 'Lain-lain'];
+  var PACKING_CATEGORIES = ['Pakaian', 'Elektronik', 'Dokumen', 'Toiletries', 'Lain-lain'];
+  var DEFAULT_DOCUMENTS = ['Paspor', 'Tiket Pesawat/Kereta', 'Booking Hotel', 'Asuransi Perjalanan', 'Visa (kalau perlu)'];
+
+  /* ---------- Helpers ---------- */
+  function genId(prefix) {
+    return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function formatRupiah(value) {
+    var n = Number(value);
+    if (!isFinite(n)) n = 0;
+    n = Math.round(n);
+    return 'Rp ' + n.toLocaleString('id-ID');
+  }
+
+  function parseRupiahInput(value) {
+    var digits = String(value || '').replace(/\D/g, '');
+    return digits ? Number(digits) : 0;
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function parseISODate(iso) {
+    var parts = String(iso || '').split('-');
+    if (parts.length !== 3) return null;
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function toISODate(date) {
+    var y = date.getFullYear();
+    var m = String(date.getMonth() + 1).padStart(2, '0');
+    var d = String(date.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + d;
+  }
+
+  function addDaysISO(iso, days) {
+    var d = parseISODate(iso);
+    if (!d) return '';
+    d.setDate(d.getDate() + days);
+    return toISODate(d);
+  }
+
+  function diffDaysISO(fromISO, toISOValue) {
+    var a = parseISODate(fromISO);
+    var b = parseISODate(toISOValue);
+    if (!a || !b) return 0;
+    return Math.round((b.getTime() - a.getTime()) / 86400000);
+  }
+
+  function formatDateID(iso) {
+    var d = parseISODate(iso);
+    if (!d) return '';
+    return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  /* ---------- State ---------- */
+  var STATE_VERSION = 2;
+
+  function defaultState() {
+    return {
+      version: STATE_VERSION,
+      tripInfo: { name: '', originCity: '', destinationCity: '', startDate: '', endDate: '', travelers: ['Peserta 1'] },
+      locations: [],
+      itinerary: [],
+      budget: { target: 0, items: [] },
+      packingList: [],
+      documents: DEFAULT_DOCUMENTS.map(function (name) {
+        return { id: genId('doc'), name: name, checked: false };
+      })
+    };
+  }
+
+  function migrateTravelers(rawTravelers) {
+    if (Array.isArray(rawTravelers)) {
+      var names = rawTravelers.map(function (name) {
+        return typeof name === 'string' ? name : '';
+      });
+      return names.length ? names : ['Peserta 1'];
+    }
+    var count = Number(rawTravelers);
+    if (!isFinite(count) || count < 1) count = 1;
+    count = Math.floor(count);
+    var list = [];
+    for (var i = 1; i <= count; i++) list.push('Peserta ' + i);
+    return list;
+  }
+
+  function normalizeState(raw) {
+    var base = defaultState();
+    var info = raw.tripInfo || {};
+    var next = {
+      version: STATE_VERSION,
+      tripInfo: {
+        name: typeof info.name === 'string' ? info.name : '',
+        originCity: typeof info.originCity === 'string' ? info.originCity : '',
+        destinationCity: typeof info.destinationCity === 'string' ? info.destinationCity : '',
+        startDate: typeof info.startDate === 'string' ? info.startDate : '',
+        endDate: typeof info.endDate === 'string' ? info.endDate : '',
+        travelers: migrateTravelers(info.travelers)
+      },
+      locations: [],
+      itinerary: [],
+      budget: { target: 0, items: [] },
+      packingList: [],
+      documents: []
+    };
+
+    if (Array.isArray(raw.locations)) {
+      next.locations = raw.locations.map(function (loc) {
+        return {
+          id: loc && loc.id ? String(loc.id) : genId('l'),
+          name: loc && typeof loc.name === 'string' ? loc.name : '',
+          lat: Number(loc && loc.lat) || 0,
+          lng: Number(loc && loc.lng) || 0,
+          note: loc && typeof loc.note === 'string' ? loc.note : '',
+          visited: !!(loc && loc.visited)
+        };
+      });
+    }
+
+    if (Array.isArray(raw.itinerary)) {
+      next.itinerary = raw.itinerary.map(function (day, index) {
+        var activities = Array.isArray(day && day.activities) ? day.activities.map(function (act) {
+          return {
+            id: act && act.id ? String(act.id) : genId('a'),
+            time: act && typeof act.time === 'string' ? act.time : '',
+            title: act && typeof act.title === 'string' ? act.title : '',
+            note: act && typeof act.note === 'string' ? act.note : '',
+            locationId: act && act.locationId ? String(act.locationId) : null
+          };
+        }) : [];
+        return {
+          id: day && day.id ? String(day.id) : genId('d'),
+          day: index + 1,
+          date: day && typeof day.date === 'string' ? day.date : '',
+          activities: activities
+        };
+      });
+    }
+
+    if (raw.budget && typeof raw.budget === 'object') {
+      next.budget.target = Number(raw.budget.target) >= 0 ? Number(raw.budget.target) : 0;
+      if (Array.isArray(raw.budget.items)) {
+        next.budget.items = raw.budget.items.map(function (item) {
+          return {
+            id: item && item.id ? String(item.id) : genId('b'),
+            category: item && typeof item.category === 'string' ? item.category : '',
+            amount: Number(item && item.amount) >= 0 ? Number(item.amount) : 0,
+            note: item && typeof item.note === 'string' ? item.note : ''
+          };
+        });
+      }
+    }
+
+    if (Array.isArray(raw.packingList)) {
+      next.packingList = raw.packingList.map(function (item) {
+        var category = item && typeof item.category === 'string' ? item.category : '';
+        if (PACKING_CATEGORIES.indexOf(category) === -1) category = 'Lain-lain';
+        return {
+          id: item && item.id ? String(item.id) : genId('p'),
+          item: item && typeof item.item === 'string' ? item.item : '',
+          category: category,
+          checked: !!(item && item.checked)
+        };
+      });
+    }
+
+    if (Array.isArray(raw.documents)) {
+      next.documents = raw.documents.map(function (doc) {
+        return {
+          id: doc && doc.id ? String(doc.id) : genId('doc'),
+          name: doc && typeof doc.name === 'string' ? doc.name : '',
+          checked: !!(doc && doc.checked)
+        };
+      });
+    } else {
+      next.documents = base.documents;
+    }
+
+    return next;
+  }
+
+  var storageBroken = false;
+  var startMessage = false;
+  var migrated = false;
+
+  function loadState() {
+    var raw = null;
+    try {
+      raw = localStorage.getItem(STORAGE_KEY);
+    } catch (err) {
+      storageBroken = true;
+    }
+    if (!raw) {
+      startMessage = true;
+      return defaultState();
+    }
+    try {
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || !parsed.tripInfo) throw new Error('invalid');
+      if (Number(parsed.version) < STATE_VERSION) migrated = true;
+      return normalizeState(parsed);
+    } catch (err) {
+      startMessage = true;
+      return defaultState();
+    }
+  }
+
+  var state = loadState();
+
+  /* ---------- Persistence ---------- */
+  var saveTimer = null;
+  var saveErrorShown = false;
+
+  function saveNow() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      if (!saveErrorShown) {
+        saveErrorShown = true;
+        toast('Gagal menyimpan otomatis, data hanya tersimpan sementara di sesi ini.', true);
+      }
+    }
+  }
+
+  function saveState() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, SAVE_DELAY);
+  }
+
+  /* ---------- Motion helpers ---------- */
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function revealSections() {
+    var sections = document.querySelectorAll('.reveal');
+    if (reduceMotion) {
+      sections.forEach(function (el) { el.classList.add('is-visible'); });
+      return;
+    }
+    sections.forEach(function (el, index) {
+      setTimeout(function () { el.classList.add('is-visible'); }, 90 * index);
+    });
+  }
+
+  var countUpTimers = {};
+
+  function animateNumber(el, from, to, formatter) {
+    if (!el) return;
+    var key = el.getAttribute('data-count-key') || 'default';
+    clearInterval(countUpTimers[key]);
+    if (reduceMotion || from === to) {
+      el.textContent = formatter(to);
+      return;
+    }
+    var start = performance.now();
+    var duration = 400;
+    countUpTimers[key] = setInterval(function () {
+      var progress = Math.min((performance.now() - start) / duration, 1);
+      var eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = formatter(Math.round(from + (to - from) * eased));
+      if (progress >= 1) {
+        clearInterval(countUpTimers[key]);
+        el.textContent = formatter(to);
+      }
+    }, 16);
+  }
+
+  function scrollToNew(selector) {
+    var el = document.querySelector(selector);
+    if (!el) return;
+    el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    if (!reduceMotion) {
+      el.classList.add('marker-drop');
+      setTimeout(function () { el.classList.remove('marker-drop'); }, 500);
+    }
+  }
+
+  /* ---------- Toast ---------- */
+  var toastTimer = null;
+  var undoAction = null;
+
+  function toast(message, isError, undoLabel, undoFn) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.innerHTML = '';
+    var text = document.createElement('span');
+    text.textContent = message;
+    el.appendChild(text);
+    undoAction = null;
+    if (undoFn) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-undo';
+      btn.textContent = undoLabel || 'Urungkan';
+      btn.addEventListener('click', function () {
+        var fn = undoAction;
+        undoAction = null;
+        el.className = 'toast';
+        clearTimeout(toastTimer);
+        if (fn) fn();
+      });
+      el.appendChild(btn);
+      undoAction = undoFn;
+    }
+    el.className = 'toast show' + (isError ? ' error' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.className = 'toast';
+      undoAction = null;
+    }, undoFn ? 5000 : 4500);
+  }
+
+  /* ---------- Render: Info Trip ---------- */
+  var touchedFields = {};
+
+  function tripInfoErrors() {
+    var info = state.tripInfo;
+    var errors = {};
+    if (!info.name.trim()) errors.name = 'Wajib diisi.';
+    if (!info.originCity.trim()) errors.originCity = 'Wajib diisi.';
+    if (!info.destinationCity.trim()) errors.destinationCity = 'Wajib diisi.';
+    if (info.startDate && info.endDate && info.endDate < info.startDate) {
+      errors.endDate = 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
+    }
+    return errors;
+  }
+
+  function tripDayCount() {
+    var info = state.tripInfo;
+    if (!info.startDate || !info.endDate || info.endDate < info.startDate) return 0;
+    return diffDaysISO(info.startDate, info.endDate) + 1;
+  }
+
+  function syncTripInfoUI() {
+    var body = document.getElementById('trip-info-body');
+    if (!body) return;
+    var errors = tripInfoErrors();
+    ['name', 'originCity', 'destinationCity', 'startDate', 'endDate'].forEach(function (field) {
+      var input = body.querySelector('[data-field="' + field + '"]');
+      var errorEl = body.querySelector('[data-error="' + field + '"]');
+      if (!input) return;
+      var show = !!errors[field] && (touchedFields[field] || field === 'endDate');
+      input.classList.toggle('invalid', show);
+      if (errorEl) errorEl.textContent = show ? errors[field] : '';
+    });
+
+    var hint = body.querySelector('[data-days-hint]');
+    if (hint) {
+      var days = tripDayCount();
+      hint.textContent = days
+        ? 'Rentang tanggal = ' + days + ' hari.'
+        : 'Isi tanggal mulai & selesai untuk menghitung jumlah hari.';
+    }
+
+    document.title = state.tripInfo.name.trim()
+      ? state.tripInfo.name.trim() + ' — Trip Planner'
+      : 'Trip Planner';
+  }
+
+  function renderTripInfo() {
+    var info = state.tripInfo;
+    var body = document.getElementById('trip-info-body');
+    var travelerRows = info.travelers.map(function (name, index) {
+      return '<div class="traveler-row" data-traveler-index="' + index + '">' +
+        '<input type="text" data-traveler-name value="' + escapeHtml(name) + '" placeholder="Nama peserta ' + (index + 1) + '" maxlength="60" aria-label="Nama peserta ' + (index + 1) + '">' +
+        '<button type="button" class="btn icon danger-icon" data-action="remove-traveler" data-index="' + index + '" title="Hapus peserta" aria-label="Hapus peserta"' +
+        (info.travelers.length <= 1 ? ' disabled' : '') + '><i class="fa-solid fa-trash"></i></button>' +
+        '</div>';
+    }).join('');
+
+    body.innerHTML = `
+      <div class="form-grid">
+        <label class="field">
+          <span class="label">Nama Trip <span class="req">*</span></span>
+          <input type="text" data-field="name" value="${escapeHtml(info.name)}" placeholder="Contoh: Liburan Bali" maxlength="120">
+          <span class="error" data-error="name"></span>
+        </label>
+        <label class="field">
+          <span class="label">Kota Asal <span class="req">*</span></span>
+          <input type="text" data-field="originCity" value="${escapeHtml(info.originCity)}" placeholder="Jakarta" maxlength="80">
+          <span class="error" data-error="originCity"></span>
+        </label>
+        <label class="field">
+          <span class="label">Kota Tujuan <span class="req">*</span></span>
+          <input type="text" data-field="destinationCity" value="${escapeHtml(info.destinationCity)}" placeholder="Bali" maxlength="80">
+          <span class="error" data-error="destinationCity"></span>
+        </label>
+        <label class="field">
+          <span class="label">Tanggal Mulai</span>
+          <input type="date" data-field="startDate" value="${escapeHtml(info.startDate)}">
+          <span class="error" data-error="startDate"></span>
+        </label>
+        <label class="field">
+          <span class="label">Tanggal Selesai</span>
+          <input type="date" data-field="endDate" value="${escapeHtml(info.endDate)}">
+          <span class="error" data-error="endDate"></span>
+        </label>
+        <div class="field">
+          <span class="label">Peserta <span class="hint">(${info.travelers.length} orang)</span></span>
+          <div class="traveler-list" id="traveler-list">${travelerRows}</div>
+          <button type="button" class="btn secondary small" data-action="add-traveler"><i class="fa-solid fa-plus"></i> Tambah Peserta</button>
+        </div>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn secondary" data-action="generate-days"><i class="fa-solid fa-calendar-plus"></i> Generate Hari dari Tanggal</button>
+        <span class="hint" data-days-hint></span>
+      </div>
+    `;
+    syncTripInfoUI();
+  }
+
+  function handleTripInfoInput(event) {
+    var target = event.target;
+    if (target.hasAttribute('data-traveler-name')) {
+      var row = target.closest('[data-traveler-index]');
+      var index = Number(row.getAttribute('data-traveler-index'));
+      if (state.tripInfo.travelers[index] === undefined) return;
+      state.tripInfo.travelers[index] = target.value;
+      saveState();
+      renderReadiness();
+      renderPrint();
+      return;
+    }
+    var field = target.getAttribute && target.getAttribute('data-field');
+    if (!field) return;
+    state.tripInfo[field] = target.value;
+    saveState();
+    syncTripInfoUI();
+    renderReadiness();
+    if (field === 'destinationCity' || field === 'originCity') scheduleGeocodeSync();
+  }
+
+  function handleTripInfoClick(event) {
+    var actionEl = event.target.closest('[data-action]');
+    if (!actionEl) return;
+    if (actionEl.getAttribute('data-action') === 'generate-days') {
+      generateDaysFromDates();
+    } else if (actionEl.getAttribute('data-action') === 'add-traveler') {
+      addTraveler();
+    } else if (actionEl.getAttribute('data-action') === 'remove-traveler') {
+      removeTraveler(Number(actionEl.getAttribute('data-index')));
+    }
+  }
+
+  function handleTripInfoBlur(event) {
+    var target = event.target;
+    if (target.hasAttribute && target.hasAttribute('data-traveler-name')) {
+      var row = target.closest('[data-traveler-index]');
+      var index = Number(row.getAttribute('data-traveler-index'));
+      if (state.tripInfo.travelers[index] !== undefined && !target.value.trim()) {
+        state.tripInfo.travelers[index] = 'Peserta ' + (index + 1);
+        target.value = state.tripInfo.travelers[index];
+        saveState();
+        renderReadiness();
+        renderPrint();
+      }
+      return;
+    }
+    var field = target.getAttribute && target.getAttribute('data-field');
+    if (!field) return;
+    touchedFields[field] = true;
+    syncTripInfoUI();
+  }
+
+  function addTraveler() {
+    state.tripInfo.travelers.push('Peserta ' + (state.tripInfo.travelers.length + 1));
+    saveState();
+    renderTripInfo();
+    renderReadiness();
+    renderBudget();
+    renderPrint();
+    var rows = document.querySelectorAll('#traveler-list [data-traveler-name]');
+    var last = rows[rows.length - 1];
+    if (last) {
+      last.focus();
+      last.select();
+      scrollToNew('#traveler-list [data-traveler-index="' + (rows.length - 1) + '"]');
+    }
+  }
+
+  function removeTraveler(index) {
+    if (state.tripInfo.travelers.length <= 1) return;
+    var removed = state.tripInfo.travelers[index];
+    state.tripInfo.travelers.splice(index, 1);
+    saveState();
+    renderTripInfo();
+    renderReadiness();
+    renderBudget();
+    renderPrint();
+    toast('Peserta "' + (removed || 'tanpa nama') + '" dihapus.', false, 'Urungkan', function () {
+      state.tripInfo.travelers.splice(index, 0, removed);
+      saveState();
+      renderTripInfo();
+      renderReadiness();
+      renderBudget();
+      renderPrint();
+    });
+  }
+
+  function generateDaysFromDates() {
+    var days = tripDayCount();
+    if (!days) {
+      toast('Isi tanggal mulai dan selesai yang valid dulu.', true);
+      return;
+    }
+    var extra = state.itinerary.length - days;
+    if (extra > 0) {
+      var ok = confirm('Rentang tanggal hanya ' + days + ' hari. Hapus ' + extra + ' hari terakhir beserta kegiatannya?');
+      if (!ok) return;
+      state.itinerary = state.itinerary.slice(0, days);
+    }
+    while (state.itinerary.length < days) {
+      var index = state.itinerary.length;
+      state.itinerary.push({
+        id: genId('d'),
+        day: index + 1,
+        date: addDaysISO(state.tripInfo.startDate, index),
+        activities: []
+      });
+    }
+    state.itinerary.forEach(function (day, index) {
+      day.day = index + 1;
+      if (!day.date) day.date = addDaysISO(state.tripInfo.startDate, index);
+    });
+    saveState();
+    renderItinerary();
+    renderReadiness();
+    renderPrint();
+    toast('Itinerary disiapkan untuk ' + days + ' hari.');
+    var lastDay = state.itinerary[state.itinerary.length - 1];
+    if (lastDay) scrollToNew('[data-day-id="' + lastDay.id + '"]');
+  }
+
+  /* ---------- Readiness panel ---------- */
+  function renderReadiness() {
+    var panel = document.getElementById('readiness-panel');
+    if (!panel) return;
+    var info = state.tripInfo;
+    var days = tripDayCount();
+    var nights = days > 0 ? days - 1 : 0;
+    var infoReady = !!(info.name.trim() && info.originCity.trim() && info.destinationCity.trim());
+
+    var durationText = days ? days + ' hari ' + nights + ' malam' : 'Belum diisi';
+    var packed = state.packingList.filter(function (item) { return item.checked; }).length;
+    var packingText = state.packingList.length
+      ? packed + '/' + state.packingList.length + ' item sudah dikemas'
+      : 'Belum diisi';
+    var docsReady = state.documents.filter(function (doc) { return doc.checked; }).length;
+    var docsText = state.documents.length
+      ? docsReady + '/' + state.documents.length + ' dokumen siap'
+      : 'Belum diisi';
+
+    var totals = budgetTotals();
+    var budgetText = 'Belum ada target';
+    var budgetClass = 'muted';
+    if (state.budget.target) {
+      var diff = state.budget.target - totals.grand;
+      if (diff < 0) {
+        budgetText = 'Over ' + formatRupiah(Math.abs(diff));
+        budgetClass = 'negative';
+      } else {
+        budgetText = 'Sisa ' + formatRupiah(diff);
+        budgetClass = 'positive';
+      }
+    }
+
+    var locText = state.locations.length
+      ? state.locations.length + ' lokasi dipilih untuk dikunjungi'
+      : 'Belum diisi';
+
+    var items = [
+      { target: 'trip-info-section', icon: 'fa-circle-info', label: 'Info', value: infoReady ? 'Siap · ' + state.tripInfo.travelers.length + ' peserta' : 'Belum lengkap', cls: infoReady ? 'positive' : 'muted' },
+      { target: 'trip-info-section', icon: 'fa-clock', label: 'Durasi', value: durationText, cls: days ? '' : 'muted' },
+      { target: 'map-section', icon: 'fa-map-location-dot', label: 'Lokasi', value: locText, cls: state.locations.length ? '' : 'muted' },
+      { target: 'itinerary-section', icon: 'fa-calendar-days', label: 'Itinerary', value: state.itinerary.length ? state.itinerary.length + ' hari' : 'Belum diisi', cls: state.itinerary.length ? '' : 'muted' },
+      { target: 'budget-section', icon: 'fa-wallet', label: 'Budget', value: budgetText, cls: budgetClass },
+      { target: 'packing-section', icon: 'fa-suitcase-rolling', label: 'Packing', value: packingText, cls: state.packingList.length ? '' : 'muted' },
+      { target: 'documents-section', icon: 'fa-file-contract', label: 'Dokumen', value: docsText, cls: state.documents.length ? '' : 'muted' }
+    ];
+
+    panel.innerHTML = items.map(function (item) {
+      return '<button type="button" class="readiness-item" data-jump="' + item.target + '">' +
+        '<span class="readiness-label"><i class="fa-solid ' + item.icon + '"></i>' + item.label + '</span>' +
+        '<span class="readiness-value ' + item.cls + '">' + escapeHtml(item.value) + '</span>' +
+        '</button>';
+    }).join('');
+  }
+
+  /* ---------- Jump nav ---------- */
+  function jumpToSection(id) {
+    var section = document.getElementById(id);
+    if (!section) return;
+    section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function initJumpNav() {
+    var nav = document.getElementById('jump-nav');
+    if (!nav) return;
+    nav.addEventListener('click', function (event) {
+      var link = event.target.closest('[data-target]');
+      if (!link) return;
+      event.preventDefault();
+      jumpToSection(link.getAttribute('data-target'));
+    });
+
+    var panel = document.getElementById('readiness-panel');
+    if (panel) {
+      panel.addEventListener('click', function (event) {
+        var item = event.target.closest('[data-jump]');
+        if (item) jumpToSection(item.getAttribute('data-jump'));
+      });
+    }
+
+    var links = nav.querySelectorAll('[data-target]');
+    var sections = [];
+    links.forEach(function (link) {
+      var section = document.getElementById(link.getAttribute('data-target'));
+      if (section) sections.push({ link: link, section: section });
+    });
+
+    function setActive(id) {
+      links.forEach(function (link) {
+        link.classList.toggle('active', link.getAttribute('data-target') === id);
+      });
+    }
+
+    if ('IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(function (entries) {
+        var visible = entries.filter(function (entry) { return entry.isIntersecting; });
+        if (!visible.length) return;
+        visible.sort(function (a, b) { return b.intersectionRatio - a.intersectionRatio; });
+        setActive(visible[0].target.id);
+      }, { rootMargin: '-72px 0px -55% 0px', threshold: [0.05, 0.25, 0.5] });
+      sections.forEach(function (entry) { observer.observe(entry.section); });
+    }
+    setActive('trip-info-section');
+  }
+
+  /* ---------- Map module ---------- */
+  var map = null;
+  var markers = {};
+  var originMarker = null;
+  var searchMarker = null;
+  var mapFailed = false;
+  var tileLoaded = false;
+  var tileErrors = 0;
+  var geocodeCache = {};
+  var selectedPlace = null;
+  var searchResults = [];
+  var searchLoading = false;
+  var searchAttempted = false;
+  var searchQuery = '';
+  var fallbackVisible = false;
+  var coordinateError = '';
+  var coordinateNameError = '';
+  var pendingCoordinates = null;
+  var editingLocationId = null;
+  var pendingMarkerId = null;
+
+  function buildMapBody() {
+    document.getElementById('map-body').innerHTML = `
+      <div class="search-row">
+        <input type="text" id="place-search" placeholder="Cari tempat di kota tujuan..." autocomplete="off" aria-label="Cari tempat">
+        <button type="button" class="btn" data-action="search"><i class="fa-solid fa-magnifying-glass"></i> Cari</button>
+      </div>
+      <div class="error" id="search-error"></div>
+      <div id="search-panel"></div>
+      <div class="map-wrap">
+        <div id="map"></div>
+        <div class="map-fallback" id="map-fallback" hidden>Peta butuh koneksi internet untuk memuat</div>
+      </div>
+      <div class="location-list" id="location-list"></div>
+    `;
+  }
+
+  function showMapFallback() {
+    mapFailed = true;
+    var mapEl = document.getElementById('map');
+    var fallbackEl = document.getElementById('map-fallback');
+    if (mapEl) mapEl.hidden = true;
+    if (fallbackEl) fallbackEl.hidden = false;
+  }
+
+  function restoreMap() {
+    var mapEl = document.getElementById('map');
+    var fallbackEl = document.getElementById('map-fallback');
+    if (!map) {
+      initMap();
+      return;
+    }
+    mapFailed = false;
+    if (mapEl) mapEl.hidden = false;
+    if (fallbackEl) fallbackEl.hidden = true;
+    map.invalidateSize();
+  }
+
+  function initMap() {
+    var mapEl = document.getElementById('map');
+    if (!mapEl) return;
+    if (typeof L === 'undefined' || !navigator.onLine) {
+      showMapFallback();
+      return;
+    }
+    try {
+      map = L.map('map', { center: [-2.5, 118], zoom: 5 });
+      var tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      });
+      tiles.on('load', function () { tileLoaded = true; });
+      tiles.on('tileerror', function () {
+        tileErrors++;
+        if (!tileLoaded && tileErrors >= 4) showMapFallback();
+      });
+      tiles.addTo(map);
+      map.on('click', function (event) { openAddPinPopup(event.latlng); });
+      mapFailed = false;
+      mapEl.hidden = false;
+      var fallbackEl = document.getElementById('map-fallback');
+      if (fallbackEl) fallbackEl.hidden = true;
+      syncMarkersFromState();
+      syncOriginMarker();
+      centerOnDestination();
+    } catch (err) {
+      showMapFallback();
+    }
+  }
+
+  function geocodeCity(city, callback) {
+    var key = String(city || '').trim().toLowerCase();
+    if (!key) { callback(null); return; }
+    if (geocodeCache[key]) { callback(geocodeCache[key]); return; }
+    if (!navigator.onLine) { callback(null); return; }
+    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(city))
+      .then(function (res) {
+        if (!res.ok) throw new Error('http');
+        return res.json();
+      })
+      .then(function (list) {
+        if (!Array.isArray(list) || !list.length) { callback(null); return; }
+        var result = { lat: parseFloat(list[0].lat), lng: parseFloat(list[0].lon) };
+        geocodeCache[key] = result;
+        callback(result);
+      })
+      .catch(function () { callback(null); });
+  }
+
+  function centerOnDestination() {
+    if (!map) return;
+    var city = state.tripInfo.destinationCity.trim();
+    if (!city) return;
+    geocodeCity(city, function (result) {
+      if (!result || !map) return;
+      if (state.tripInfo.destinationCity.trim() !== city) return;
+      map.setView([result.lat, result.lng], 12);
+    });
+  }
+
+  var geocodeTimer = null;
+
+  function scheduleGeocodeSync() {
+    clearTimeout(geocodeTimer);
+    geocodeTimer = setTimeout(function () {
+      centerOnDestination();
+      syncOriginMarker();
+    }, 700);
+  }
+
+  function makePinIcon(kind) {
+    return L.divIcon({
+      className: 'map-pin-icon' + (kind === 'origin' ? ' origin' : ''),
+      html: '<i class="fa-solid ' + (kind === 'origin' ? 'fa-plane' : 'fa-map-pin') + '"></i>',
+      iconSize: [30, 30],
+      iconAnchor: [15, 28],
+      popupAnchor: [0, -26]
+    });
+  }
+
+  function syncOriginMarker() {
+    if (!map) return;
+    var city = state.tripInfo.originCity.trim();
+    if (!city) {
+      if (originMarker) { map.removeLayer(originMarker); originMarker = null; }
+      return;
+    }
+    geocodeCity(city, function (result) {
+      if (!result || !map) return;
+      if (state.tripInfo.originCity.trim() !== city) return;
+      if (originMarker) map.removeLayer(originMarker);
+      originMarker = L.marker([result.lat, result.lng], { icon: makePinIcon('origin'), zIndexOffset: 500 })
+        .addTo(map).bindTooltip('Kota Asal: ' + city);
+    });
+  }
+
+  function locationPopupHtml(loc) {
+    return '<div class="popup-content">' +
+      '<strong>' + escapeHtml(loc.name) + '</strong>' +
+      (loc.note ? '<p class="popup-note">' + escapeHtml(loc.note) + '</p>' : '') +
+      '<p class="popup-status">' + (loc.visited ? '<i class="fa-solid fa-circle-check"></i> Sudah dikunjungi' : '<i class="fa-regular fa-circle"></i> Belum dikunjungi') + '</p>' +
+      '<div class="popup-actions"><button type="button" class="btn small danger" data-popup-delete="' + escapeHtml(loc.id) + '" title="Hapus lokasi"><i class="fa-solid fa-trash"></i> Hapus</button></div>' +
+      '</div>';
+  }
+
+  function syncMarkersFromState() {
+    if (!map) return;
+    Object.keys(markers).forEach(function (id) {
+      map.removeLayer(markers[id]);
+    });
+    markers = {};
+    state.locations.forEach(function (loc) {
+      var marker = L.marker([loc.lat, loc.lng], { icon: makePinIcon('location') }).addTo(map);
+      marker.bindPopup(locationPopupHtml(loc));
+      marker.on('popupopen', function (event) {
+        var el = event.popup.getElement();
+        if (!el) return;
+        var btn = el.querySelector('[data-popup-delete]');
+        if (btn) {
+          btn.addEventListener('click', function () {
+            deleteLocation(btn.getAttribute('data-popup-delete'));
+          });
+        }
+      });
+      markers[loc.id] = marker;
+      if (pendingMarkerId === loc.id) {
+        pendingMarkerId = null;
+        animateMarker(marker);
+      }
+    });
+  }
+
+  function animateMarker(marker) {
+    if (!marker || reduceMotion) return;
+    var el = marker.getElement();
+    if (!el) return;
+    el.classList.add('marker-drop');
+    var inner = el.querySelector('i');
+    if (inner) {
+      inner.classList.add('marker-pulse');
+      setTimeout(function () { inner.classList.remove('marker-pulse'); }, 1000);
+    }
+    setTimeout(function () { el.classList.remove('marker-drop'); }, 600);
+  }
+
+  function openAddPinPopup(latlng) {
+    if (!map) return;
+    var html = '<div class="popup-form">' +
+      '<label>Nama lokasi <span class="req">*</span><input type="text" data-pin-name maxlength="120" placeholder="Nama tempat"></label>' +
+      '<label>Catatan (opsional)<textarea data-pin-note rows="2" maxlength="300"></textarea></label>' +
+      '<span class="error" data-pin-error></span>' +
+      '<div class="popup-actions">' +
+      '<button type="button" class="btn small" data-pin-save>Simpan</button>' +
+      '<button type="button" class="btn small secondary" data-pin-cancel>Batal</button>' +
+      '</div></div>';
+    var popup = L.popup({ closeButton: true, autoClose: true })
+      .setLatLng(latlng)
+      .setContent(html)
+      .openOn(map);
+    var el = popup.getElement();
+    if (!el) return;
+    var nameInput = el.querySelector('[data-pin-name]');
+    var noteInput = el.querySelector('[data-pin-note]');
+    var errorEl = el.querySelector('[data-pin-error]');
+    if (nameInput) nameInput.focus();
+    if (nameInput) {
+      nameInput.addEventListener('blur', function () {
+        var invalid = !nameInput.value.trim();
+        nameInput.classList.toggle('invalid', invalid);
+        errorEl.textContent = invalid ? 'Nama lokasi wajib diisi.' : '';
+      });
+      nameInput.addEventListener('input', function () {
+        if (!nameInput.value.trim()) return;
+        nameInput.classList.remove('invalid');
+        errorEl.textContent = '';
+      });
+    }
+    el.querySelector('[data-pin-save]').addEventListener('click', function () {
+      var name = nameInput.value.trim();
+      if (!name) {
+        nameInput.classList.add('invalid');
+        errorEl.textContent = 'Nama lokasi wajib diisi.';
+        return;
+      }
+      var newId = genId('l');
+      pendingMarkerId = newId;
+      state.locations.push({
+        id: newId,
+        name: name,
+        lat: latlng.lat,
+        lng: latlng.lng,
+        note: noteInput.value.trim(),
+        visited: false
+      });
+      saveState();
+      map.closePopup();
+      renderLocations();
+      renderReadiness();
+      renderPrint();
+      toast('Lokasi ditambahkan.');
+      scrollToNew('[data-location-id="' + newId + '"]');
+    });
+    el.querySelector('[data-pin-cancel]').addEventListener('click', function () {
+      map.closePopup();
+    });
+  }
+
+  function renderSearchPanel() {
+    var panel = document.getElementById('search-panel');
+    if (!panel) return;
+    var oldCoordinateInput = panel.querySelector('[data-coordinates]');
+    var oldCoordinateName = panel.querySelector('[data-coordinate-name]');
+    var oldCoordinateNote = panel.querySelector('[data-coordinate-note]');
+    var coordinateValue = oldCoordinateInput ? oldCoordinateInput.value : '';
+    var coordinateName = oldCoordinateName ? oldCoordinateName.value : '';
+    var coordinateNote = oldCoordinateNote ? oldCoordinateNote.value : '';
+    var showFallback = fallbackVisible || (searchAttempted && !searchLoading && !searchResults.length);
+    var html = '';
+    if (searchLoading) {
+      html += '<div class="search-loading"><span class="search-spinner"></span> Mencari...</div>';
+    }
+    if (searchResults.length) {
+      html += '<ul class="search-results">' + searchResults.map(function (item, index) {
+        var parts = String(item.display_name || '').split(',');
+        var primary = parts.shift() || '';
+        var area = parts.join(',').trim();
+        return '<li><button type="button" class="search-result" data-action="pick-result" data-index="' + index + '">' +
+          escapeHtml(primary.trim()) +
+          (area ? '<span class="result-area">' + escapeHtml(area) + '</span>' : '') +
+          '</button></li>';
+      }).join('') + '</ul>';
+      if (!showFallback) {
+        html += '<button type="button" class="btn secondary small coordinate-fallback-cta" data-action="show-coordinate-fallback">' +
+          '<i class="fa-solid fa-map"></i> Tidak ketemu yang dicari?</button>';
+      }
+    }
+    if (showFallback) {
+      var mapsUrl = 'https://www.google.com/maps/search/' + encodeURIComponent(searchQuery || '');
+      html += '<div class="coordinate-fallback">' +
+        '<p>Tidak menemukan lokasi yang sesuai? Cari di Google Maps, lalu tempel koordinatnya di sini.</p>' +
+        '<a class="maps-link" href="' + escapeHtml(mapsUrl) + '" target="_blank" rel="noopener noreferrer">' +
+        '<i class="fa-solid fa-up-right-from-square"></i> Buka Google Maps</a>' +
+        '<div class="coordinate-entry">' +
+        '<label class="field"><span class="label">Tempel koordinat dari Google Maps</span>' +
+        '<input type="text" data-coordinates value="' + escapeHtml(coordinateValue) + '" placeholder="-6.914744, 107.609810" inputmode="decimal" aria-label="Tempel koordinat dari Google Maps"></label>' +
+        '<button type="button" class="btn secondary" data-action="coordinate-validate"><i class="fa-solid fa-location-dot"></i> Tambah dari Koordinat</button>' +
+        '</div>' +
+        '<span class="error" data-coordinate-error>' + escapeHtml(coordinateError) + '</span>' +
+        '<div class="coordinate-form"' + (pendingCoordinates ? '' : ' hidden') + ' data-coordinate-form>' +
+        '<label class="field"><span class="label">Nama lokasi <span class="req">*</span></span>' +
+        '<input type="text" data-coordinate-name value="' + escapeHtml(coordinateName) + '" maxlength="120" placeholder="Nama tempat"></label>' +
+        '<label class="field"><span class="label">Catatan (opsional)</span>' +
+        '<input type="text" data-coordinate-note value="' + escapeHtml(coordinateNote) + '" maxlength="300" placeholder="Catatan"></label>' +
+        '<button type="button" class="btn" data-action="add-coordinate-location"><i class="fa-solid fa-plus"></i> Simpan Lokasi</button>' +
+        '<span class="error" data-coordinate-name-error>' + escapeHtml(coordinateNameError) + '</span>' +
+        '</div></div>';
+    }
+    if (selectedPlace) {
+      html += '<div class="selected-place">' +
+        '<span><i class="fa-solid fa-location-dot"></i> Terpilih: <strong>' + escapeHtml(selectedPlace.name) + '</strong></span>' +
+        '<button type="button" class="btn small" data-action="add-selected"><i class="fa-solid fa-plus"></i> Tambah sebagai Lokasi Kunjungan</button>' +
+        '</div>';
+    }
+    panel.innerHTML = html;
+  }
+
+  function clearSearchMarker() {
+    if (map && searchMarker) map.removeLayer(searchMarker);
+    searchMarker = null;
+  }
+
+  function parseCoordinates(value) {
+    var match = String(value || '').match(/^\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*,\s*(-?(?:\d+(?:\.\d+)?|\.\d+))\s*$/);
+    if (!match) return null;
+    var lat = Number(match[1]);
+    var lng = Number(match[2]);
+    if (!isFinite(lat) || !isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { lat: lat, lng: lng };
+  }
+
+  function validateCoordinates() {
+    var input = document.querySelector('#search-panel [data-coordinates]');
+    if (!input) return;
+    var coords = parseCoordinates(input.value);
+    coordinateNameError = '';
+    if (!coords) {
+      pendingCoordinates = null;
+      clearSearchMarker();
+      coordinateError = 'Format tidak valid, contoh: -6.914744, 107.609810';
+      renderSearchPanel();
+      return;
+    }
+    pendingCoordinates = coords;
+    coordinateError = '';
+    selectedPlace = null;
+    clearSearchMarker();
+    if (map) {
+      map.setView([coords.lat, coords.lng], 16);
+      searchMarker = L.marker([coords.lat, coords.lng], { icon: makePinIcon('location') }).addTo(map);
+      animateMarker(searchMarker);
+    }
+    renderSearchPanel();
+    var nameInput = document.querySelector('#search-panel [data-coordinate-name]');
+    if (nameInput) {
+      nameInput.focus();
+      nameInput.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    }
+  }
+
+  function addCoordinateLocation() {
+    if (!pendingCoordinates) {
+      validateCoordinates();
+      return;
+    }
+    var nameInput = document.querySelector('#search-panel [data-coordinate-name]');
+    var noteInput = document.querySelector('#search-panel [data-coordinate-note]');
+    if (!nameInput || !noteInput) return;
+    var name = nameInput.value.trim();
+    if (!name) {
+      coordinateNameError = 'Nama lokasi wajib diisi.';
+      renderSearchPanel();
+      var emptyName = document.querySelector('#search-panel [data-coordinate-name]');
+      if (emptyName) {
+        emptyName.classList.add('invalid');
+        emptyName.focus();
+      }
+      return;
+    }
+
+    var coords = pendingCoordinates;
+    var newId = genId('l');
+    pendingMarkerId = newId;
+    state.locations.push({
+      id: newId,
+      name: name,
+      lat: coords.lat,
+      lng: coords.lng,
+      note: noteInput.value.trim(),
+      visited: false
+    });
+    saveState();
+    clearSearchMarker();
+    pendingCoordinates = null;
+    coordinateError = '';
+    coordinateNameError = '';
+    fallbackVisible = false;
+    searchAttempted = false;
+    searchResults = [];
+    searchQuery = '';
+    var searchInput = document.getElementById('place-search');
+    if (searchInput) searchInput.value = '';
+    renderLocations();
+    renderReadiness();
+    renderPrint();
+    toast('Lokasi ditambahkan dari koordinat.');
+    scrollToNew('[data-location-id="' + newId + '"]');
+  }
+
+  function searchPlace() {
+    var input = document.getElementById('place-search');
+    var errorEl = document.getElementById('search-error');
+    if (!input || !errorEl) return;
+    var query = input.value.trim();
+    if (!query) {
+      errorEl.textContent = 'Ketik nama tempat dulu.';
+      return;
+    }
+    searchQuery = query;
+    searchAttempted = true;
+    fallbackVisible = false;
+    selectedPlace = null;
+    coordinateError = '';
+    coordinateNameError = '';
+    pendingCoordinates = null;
+    clearSearchMarker();
+    if (!navigator.onLine) {
+      errorEl.textContent = 'Pencarian gagal, coba lagi atau tambah pin manual dengan klik peta.';
+      searchLoading = false;
+      searchResults = [];
+      renderSearchPanel();
+      return;
+    }
+    errorEl.textContent = '';
+    searchResults = [];
+    selectedPlace = null;
+    searchLoading = true;
+    renderSearchPanel();
+    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&q=' + encodeURIComponent(query))
+      .then(function (res) {
+        if (!res.ok) throw new Error('http');
+        return res.json();
+      })
+      .then(function (list) {
+        searchLoading = false;
+        searchResults = Array.isArray(list) ? list : [];
+        if (!searchResults.length) {
+          errorEl.textContent = 'Lokasi tidak ditemukan, coba kata kunci lain atau tambah pin manual.';
+        }
+        renderSearchPanel();
+      })
+      .catch(function () {
+        searchLoading = false;
+        searchResults = [];
+        renderSearchPanel();
+        errorEl.textContent = 'Pencarian gagal, coba lagi atau tambah pin manual dengan klik peta.';
+      });
+  }
+
+  function pickSearchResult(index) {
+    var item = searchResults[index];
+    if (!item) return;
+    var lat = parseFloat(item.lat);
+    var lng = parseFloat(item.lon);
+    selectedPlace = { name: item.display_name, lat: lat, lng: lng };
+    fallbackVisible = false;
+    pendingCoordinates = null;
+    coordinateError = '';
+    coordinateNameError = '';
+    if (map) {
+      map.setView([lat, lng], 15);
+      clearSearchMarker();
+      searchMarker = L.marker([lat, lng]).addTo(map);
+    }
+    renderSearchPanel();
+  }
+
+  function addSelectedPlace() {
+    if (!selectedPlace) return;
+    var newId = genId('l');
+    pendingMarkerId = newId;
+    state.locations.push({
+      id: newId,
+      name: selectedPlace.name,
+      lat: selectedPlace.lat,
+      lng: selectedPlace.lng,
+      note: '',
+      visited: false
+    });
+    saveState();
+    if (map && searchMarker) { map.removeLayer(searchMarker); searchMarker = null; }
+    selectedPlace = null;
+    searchResults = [];
+    searchAttempted = false;
+    searchQuery = '';
+    fallbackVisible = false;
+    pendingCoordinates = null;
+    coordinateError = '';
+    coordinateNameError = '';
+    var input = document.getElementById('place-search');
+    if (input) input.value = '';
+    renderLocations();
+    renderReadiness();
+    renderPrint();
+    toast('Lokasi ditambahkan.');
+    scrollToNew('[data-location-id="' + newId + '"]');
+  }
+
+  function deleteLocation(id) {
+    var loc = state.locations.find(function (item) { return item.id === id; });
+    if (!loc) return;
+    var index = state.locations.indexOf(loc);
+    state.locations = state.locations.filter(function (item) { return item.id !== id; });
+    if (editingLocationId === id) editingLocationId = null;
+    saveState();
+    if (map) map.closePopup();
+    renderLocations();
+    renderItinerary();
+    renderReadiness();
+    renderPrint();
+    toast('Lokasi dihapus.', false, 'Urungkan', function () {
+      state.locations.splice(index, 0, loc);
+      saveState();
+      renderLocations();
+      renderItinerary();
+      renderReadiness();
+      renderPrint();
+    });
+  }
+
+  function locationRowHtml(loc) {
+    if (editingLocationId === loc.id) {
+      return '<div class="location-row editing" data-location-id="' + escapeHtml(loc.id) + '">' +
+        '<div class="loc-main">' +
+        '<input type="text" data-edit-name value="' + escapeHtml(loc.name) + '" maxlength="120" placeholder="Nama lokasi">' +
+        '<textarea data-edit-note rows="2" maxlength="300" placeholder="Catatan (opsional)">' + escapeHtml(loc.note) + '</textarea>' +
+        '<span class="error" data-edit-error></span>' +
+        '</div>' +
+        '<div class="loc-actions">' +
+        '<button type="button" class="btn small" data-action="save-location" data-id="' + escapeHtml(loc.id) + '">Simpan</button>' +
+        '<button type="button" class="btn small secondary" data-action="cancel-edit-location">Batal</button>' +
+        '</div></div>';
+    }
+    return '<div class="location-row" data-location-id="' + escapeHtml(loc.id) + '">' +
+      '<input type="checkbox" class="loc-visited" data-action="toggle-visited" data-id="' + escapeHtml(loc.id) + '"' +
+      (loc.visited ? ' checked' : '') + ' title="Sudah dikunjungi">' +
+      '<div class="loc-main">' +
+      '<span class="loc-name">' + escapeHtml(loc.name) + (loc.visited ? ' <span class="visited-badge">Dikunjungi</span>' : '') + '</span>' +
+      (loc.note ? '<span class="loc-note">' + escapeHtml(loc.note) + '</span>' : '') +
+      '</div>' +
+      '<div class="loc-actions">' +
+      '<a href="https://maps.google.com/?q=' + loc.lat + ',' + loc.lng + '" target="_blank" rel="noopener">Google Maps</a>' +
+      '<button type="button" class="btn icon" data-action="edit-location" data-id="' + escapeHtml(loc.id) + '" title="Edit lokasi" aria-label="Edit lokasi"><i class="fa-solid fa-pen"></i></button>' +
+      '<button type="button" class="btn icon danger-icon" data-action="delete-location" data-id="' + escapeHtml(loc.id) + '" title="Hapus lokasi" aria-label="Hapus lokasi"><i class="fa-solid fa-trash"></i></button>' +
+      '</div></div>';
+  }
+
+  function renderLocations() {
+    var listEl = document.getElementById('location-list');
+    if (!listEl) return;
+    if (!state.locations.length) {
+      listEl.innerHTML = '<div class="empty-state"><i class="empty-icon fa-solid fa-map-location-dot"></i><p>Belum ada lokasi kunjungan. Pilih hasil pencarian atau klik peta untuk menambah pin manual.</p><button type="button" class="btn big" data-action="focus-place-search"><i class="fa-solid fa-plus"></i> Tambah lokasi pertama</button></div>';
+    } else {
+      listEl.innerHTML = state.locations.map(locationRowHtml).join('');
+    }
+    renderSearchPanel();
+    syncMarkersFromState();
+    syncOriginMarker();
+  }
+
+  function handleMapClick(event) {
+    var target = event.target;
+    var actionEl = target.closest('[data-action]');
+    if (!actionEl) return;
+    var action = actionEl.getAttribute('data-action');
+    var id = actionEl.getAttribute('data-id');
+    if (action === 'search') {
+      searchPlace();
+    } else if (action === 'focus-place-search') {
+      var searchInput = document.getElementById('place-search');
+      if (searchInput) {
+        searchInput.focus();
+        searchInput.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      }
+    } else if (action === 'pick-result') {
+      pickSearchResult(Number(actionEl.getAttribute('data-index')));
+    } else if (action === 'show-coordinate-fallback') {
+      fallbackVisible = true;
+      selectedPlace = null;
+      pendingCoordinates = null;
+      coordinateError = '';
+      coordinateNameError = '';
+      clearSearchMarker();
+      renderSearchPanel();
+      var coordinateInput = document.querySelector('#search-panel [data-coordinates]');
+      if (coordinateInput) {
+        coordinateInput.focus();
+        coordinateInput.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      }
+    } else if (action === 'coordinate-validate') {
+      validateCoordinates();
+    } else if (action === 'add-coordinate-location') {
+      addCoordinateLocation();
+    } else if (action === 'add-selected') {
+      addSelectedPlace();
+    } else if (action === 'delete-location') {
+      deleteLocation(id);
+    } else if (action === 'edit-location') {
+      editingLocationId = id;
+      renderLocations();
+    } else if (action === 'cancel-edit-location') {
+      editingLocationId = null;
+      renderLocations();
+    } else if (action === 'save-location') {
+      var row = actionEl.closest('[data-location-id]');
+      var loc = state.locations.find(function (item) { return item.id === id; });
+      if (!row || !loc) return;
+      var nameInput = row.querySelector('[data-edit-name]');
+      var noteInput = row.querySelector('[data-edit-note]');
+      var errorEl = row.querySelector('[data-edit-error]');
+      var name = nameInput.value.trim();
+      if (!name) {
+        nameInput.classList.add('invalid');
+        errorEl.textContent = 'Nama lokasi wajib diisi.';
+        return;
+      }
+      loc.name = name;
+      loc.note = noteInput.value.trim();
+      editingLocationId = null;
+      saveState();
+      renderLocations();
+      renderReadiness();
+      renderItinerary();
+      renderPrint();
+    }
+  }
+
+  function handleMapChange(event) {
+    var target = event.target;
+    if (target.getAttribute && target.getAttribute('data-action') === 'toggle-visited') {
+      var id = target.getAttribute('data-id');
+      var loc = state.locations.find(function (item) { return item.id === id; });
+      if (!loc) return;
+      loc.visited = target.checked;
+      saveState();
+      renderLocations();
+      renderReadiness();
+      renderPrint();
+    }
+  }
+
+  function handleMapBlur(event) {
+    var target = event.target;
+    if (target.hasAttribute && target.hasAttribute('data-coordinate-name')) {
+      coordinateNameError = pendingCoordinates && !target.value.trim() ? 'Nama lokasi wajib diisi.' : '';
+      target.classList.toggle('invalid', !!coordinateNameError);
+      var nameError = document.querySelector('#search-panel [data-coordinate-name-error]');
+      if (nameError) nameError.textContent = coordinateNameError;
+      return;
+    }
+    if (!target.hasAttribute || !target.hasAttribute('data-edit-name')) return;
+    var row = target.closest('[data-location-id]');
+    var errorEl = row && row.querySelector('[data-edit-error]');
+    var invalid = !target.value.trim();
+    target.classList.toggle('invalid', invalid);
+    if (errorEl) errorEl.textContent = invalid ? 'Nama lokasi wajib diisi.' : '';
+  }
+
+  function handleMapInput(event) {
+    var target = event.target;
+    if (!target.hasAttribute || !target.hasAttribute('data-edit-name') || !target.value.trim()) return;
+    var row = target.closest('[data-location-id]');
+    var errorEl = row && row.querySelector('[data-edit-error]');
+    target.classList.remove('invalid');
+    if (errorEl) errorEl.textContent = '';
+  }
+
+  function handleCoordinateInput(event) {
+    var target = event.target;
+    if (target.hasAttribute('data-coordinates')) {
+      coordinateError = '';
+      var error = document.querySelector('#search-panel [data-coordinate-error]');
+      if (error) error.textContent = '';
+      if (pendingCoordinates) {
+        pendingCoordinates = null;
+        coordinateNameError = '';
+        clearSearchMarker();
+        var form = document.querySelector('#search-panel [data-coordinate-form]');
+        var nameInput = document.querySelector('#search-panel [data-coordinate-name]');
+        var nameError = document.querySelector('#search-panel [data-coordinate-name-error]');
+        if (form) form.hidden = true;
+        if (nameInput) {
+          nameInput.value = '';
+          nameInput.classList.remove('invalid');
+        }
+        if (nameError) nameError.textContent = '';
+      }
+      return;
+    }
+    if (target.hasAttribute('data-coordinate-name') && target.value.trim()) {
+      coordinateNameError = '';
+      target.classList.remove('invalid');
+      var coordinateNameErrorEl = document.querySelector('#search-panel [data-coordinate-name-error]');
+      if (coordinateNameErrorEl) coordinateNameErrorEl.textContent = '';
+    }
+  }
+
+  /* ---------- Render: Itinerary ---------- */
+  var collapsedDays = {};
+  var touchedActivities = {};
+
+  function dayLabel(day, index) {
+    var label = 'Hari ' + (index + 1);
+    if (day.date) label += ' — ' + formatDateID(day.date);
+    return label;
+  }
+
+  function findDay(dayId) {
+    return state.itinerary.find(function (day) { return day.id === dayId; });
+  }
+
+  function findActivity(day, activityId) {
+    return day.activities.find(function (act) { return act.id === activityId; });
+  }
+
+  function locationOptionsHtml(selectedId) {
+    var options = '<option value="">— Tidak terkait —</option>';
+    state.locations.forEach(function (loc) {
+      options += '<option value="' + escapeHtml(loc.id) + '"' + (loc.id === selectedId ? ' selected' : '') + '>' +
+        escapeHtml(loc.name) + '</option>';
+    });
+    return options;
+  }
+
+  function activityHtml(day, act) {
+    var linked = act.locationId ? state.locations.find(function (loc) { return loc.id === act.locationId; }) : null;
+    var invalid = touchedActivities[act.id] && !act.title.trim();
+    return '<div class="activity" data-activity-id="' + escapeHtml(act.id) + '">' +
+      '<div class="activity-main">' +
+      '<input type="time" data-act-time value="' + escapeHtml(act.time) + '" aria-label="Jam">' +
+      '<input type="text" data-act-title value="' + escapeHtml(act.title) + '" placeholder="Judul kegiatan / lokasi" maxlength="140"' +
+      (invalid ? ' class="invalid"' : '') + ' aria-label="Judul kegiatan">' +
+      '<textarea data-act-note class="act-note" rows="2" placeholder="Catatan (opsional)" maxlength="500">' + escapeHtml(act.note) + '</textarea>' +
+      '<select data-act-location class="act-location" aria-label="Lokasi terkait">' + locationOptionsHtml(act.locationId) + '</select>' +
+      (linked ? '<a href="#" class="map-link" data-action="show-on-map" data-id="' + escapeHtml(linked.id) + '"><i class="fa-solid fa-location-dot"></i> Lihat di peta</a>' : '') +
+      '<span class="error" data-act-error>' + (invalid ? 'Judul kegiatan wajib diisi.' : '') + '</span>' +
+      '</div>' +
+      '<div class="act-actions">' +
+      '<button type="button" class="btn icon" data-action="move-up" data-id="' + escapeHtml(act.id) + '" title="Naik" aria-label="Pindahkan kegiatan ke atas"><i class="fa-solid fa-chevron-up"></i></button>' +
+      '<button type="button" class="btn icon" data-action="move-down" data-id="' + escapeHtml(act.id) + '" title="Turun" aria-label="Pindahkan kegiatan ke bawah"><i class="fa-solid fa-chevron-down"></i></button>' +
+      '<button type="button" class="btn icon danger-icon" data-action="delete-activity" data-id="' + escapeHtml(act.id) + '" title="Hapus kegiatan" aria-label="Hapus kegiatan"><i class="fa-solid fa-trash"></i></button>' +
+      '</div></div>';
+  }
+
+  function dayHtml(day, index) {
+    var collapsed = !!collapsedDays[day.id];
+    var body = day.activities.length
+      ? '<div class="activity-list">' + day.activities.map(function (act) { return activityHtml(day, act); }).join('') + '</div>'
+      : '<p class="hint">Belum ada kegiatan di hari ini.</p>';
+    return '<div class="day-card" data-day-id="' + escapeHtml(day.id) + '">' +
+      '<div class="day-header">' +
+      '<button type="button" class="day-toggle" data-action="toggle-day" data-id="' + escapeHtml(day.id) + '" aria-label="' + (collapsed ? 'Buka' : 'Tutup') + ' itinerary hari" title="' + (collapsed ? 'Buka hari' : 'Tutup hari') + '" aria-expanded="' + (!collapsed) + '"><i class="fa-solid ' + (collapsed ? 'fa-chevron-down' : 'fa-chevron-up') + '"></i></button>' +
+      '<h3 class="day-title">' + escapeHtml(dayLabel(day, index)) + '</h3>' +
+      '<input type="date" class="day-date" data-day-date value="' + escapeHtml(day.date) + '" aria-label="Tanggal hari">' +
+      '<button type="button" class="btn small secondary" data-action="add-activity" data-id="' + escapeHtml(day.id) + '"><i class="fa-solid fa-plus"></i> Tambah Kegiatan</button>' +
+      '<button type="button" class="btn small danger" data-action="delete-day" data-id="' + escapeHtml(day.id) + '" title="Hapus hari"><i class="fa-solid fa-trash"></i> Hapus Hari</button>' +
+      '</div>' +
+      '<div class="day-body"' + (collapsed ? ' style="height:0;opacity:0"' : '') + '>' + body + '</div>' +
+      '</div>';
+  }
+
+  function renderItinerary() {
+    var body = document.getElementById('itinerary-body');
+    if (!body) return;
+    if (!state.itinerary.length) {
+      body.innerHTML = '<div class="empty-state">' +
+        '<p>Belum ada hari di itinerary.</p>' +
+        '<button type="button" class="btn big" data-action="add-first-day"><i class="fa-solid fa-plus"></i> Tambah Hari Pertama</button>' +
+        '</div>';
+      return;
+    }
+    body.innerHTML = '<div class="itinerary-toolbar"><button type="button" class="btn secondary" data-action="add-day"><i class="fa-solid fa-plus"></i> Tambah Hari</button></div>' +
+      state.itinerary.map(dayHtml).join('');
+  }
+
+  function addDay() {
+    var index = state.itinerary.length;
+    var startDate = state.tripInfo.startDate;
+    state.itinerary.push({
+      id: genId('d'),
+      day: index + 1,
+      date: startDate ? addDaysISO(startDate, index) : '',
+      activities: []
+    });
+    saveState();
+    renderItinerary();
+    renderReadiness();
+    renderPrint();
+    scrollToNew('[data-day-id="' + state.itinerary[index].id + '"]');
+  }
+
+  function deleteDay(dayId) {
+    var day = findDay(dayId);
+    if (!day) return;
+    var index = state.itinerary.indexOf(day);
+    if (!confirm('Hapus ' + dayLabel(day, index) + ' beserta semua kegiatannya?')) return;
+    state.itinerary.splice(index, 1);
+    state.itinerary.forEach(function (item, i) { item.day = i + 1; });
+    delete collapsedDays[dayId];
+    saveState();
+    renderItinerary();
+    renderReadiness();
+    renderPrint();
+    toast('Hari dihapus.', false, 'Urungkan', function () {
+      state.itinerary.splice(index, 0, day);
+      state.itinerary.forEach(function (item, i) { item.day = i + 1; });
+      saveState();
+      renderItinerary();
+      renderReadiness();
+      renderPrint();
+    });
+  }
+
+  function addActivity(dayId) {
+    var day = findDay(dayId);
+    if (!day) return;
+    var act = { id: genId('a'), time: '', title: '', note: '', locationId: null };
+    day.activities.push(act);
+    collapsedDays[dayId] = false;
+    saveState();
+    renderItinerary();
+    renderReadiness();
+    renderPrint();
+    var row = document.querySelector('[data-activity-id="' + act.id + '"] [data-act-title]');
+    if (row) {
+      row.focus();
+      scrollToNew('[data-activity-id="' + act.id + '"]');
+    }
+  }
+
+  function deleteActivity(dayId, activityId) {
+    var day = findDay(dayId);
+    if (!day) return;
+    var act = findActivity(day, activityId);
+    if (!act) return;
+    var index = day.activities.indexOf(act);
+    day.activities = day.activities.filter(function (item) { return item.id !== activityId; });
+    delete touchedActivities[activityId];
+    saveState();
+    renderItinerary();
+    renderReadiness();
+    renderPrint();
+    toast('Kegiatan dihapus.', false, 'Urungkan', function () {
+      day.activities.splice(index, 0, act);
+      saveState();
+      renderItinerary();
+      renderReadiness();
+      renderPrint();
+    });
+  }
+
+  function moveActivity(dayId, activityId, direction) {
+    var day = findDay(dayId);
+    if (!day) return;
+    var index = day.activities.findIndex(function (item) { return item.id === activityId; });
+    var target = index + direction;
+    if (index < 0 || target < 0 || target >= day.activities.length) return;
+    var moved = day.activities.splice(index, 1)[0];
+    day.activities.splice(target, 0, moved);
+    saveState();
+    renderItinerary();
+    renderReadiness();
+    renderPrint();
+  }
+
+  function showLocationOnMap(locationId) {
+    var loc = state.locations.find(function (item) { return item.id === locationId; });
+    if (!loc) return;
+    if (!map || mapFailed) {
+      toast('Peta tidak tersedia. Lihat daftar lokasi di section Peta.', true);
+      return;
+    }
+    map.setView([loc.lat, loc.lng], 15);
+    var marker = markers[loc.id];
+    if (marker) marker.openPopup();
+    document.getElementById('map-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function handleItineraryClick(event) {
+    var actionEl = event.target.closest('[data-action]');
+    if (!actionEl) return;
+    var action = actionEl.getAttribute('data-action');
+    var id = actionEl.getAttribute('data-id');
+    var dayEl = actionEl.closest('[data-day-id]');
+    var dayId = dayEl ? dayEl.getAttribute('data-day-id') : null;
+
+    if (action === 'add-first-day' || action === 'add-day') {
+      addDay();
+    } else if (action === 'toggle-day') {
+      var isCollapsed = !!collapsedDays[id];
+      collapsedDays[id] = !isCollapsed;
+      var dayBody = dayEl && dayEl.querySelector('.day-body');
+      if (dayBody) {
+        var toggle = actionEl;
+        var icon = toggle.querySelector('i');
+        toggle.setAttribute('aria-expanded', String(isCollapsed));
+        toggle.setAttribute('aria-label', (isCollapsed ? 'Tutup' : 'Buka') + ' itinerary hari');
+        toggle.title = isCollapsed ? 'Tutup hari' : 'Buka hari';
+        if (icon) icon.className = 'fa-solid ' + (isCollapsed ? 'fa-chevron-up' : 'fa-chevron-down');
+        if (isCollapsed) {
+          var height = dayBody.scrollHeight;
+          dayBody.style.height = '0px';
+          dayBody.style.opacity = '0';
+          requestAnimationFrame(function () {
+            dayBody.style.height = height + 'px';
+            dayBody.style.opacity = '1';
+          });
+          dayBody.addEventListener('transitionend', function onExpand(event) {
+            if (event.propertyName !== 'height') return;
+            if (!collapsedDays[id]) dayBody.style.height = 'auto';
+            dayBody.removeEventListener('transitionend', onExpand);
+          });
+        } else {
+          dayBody.style.height = dayBody.scrollHeight + 'px';
+          requestAnimationFrame(function () {
+            dayBody.style.height = '0px';
+            dayBody.style.opacity = '0';
+          });
+        }
+      }
+    } else if (action === 'delete-day') {
+      deleteDay(id);
+    } else if (action === 'add-activity') {
+      addActivity(id);
+    } else if (action === 'delete-activity') {
+      deleteActivity(dayId, id);
+    } else if (action === 'move-up') {
+      moveActivity(dayId, id, -1);
+    } else if (action === 'move-down') {
+      moveActivity(dayId, id, 1);
+    } else if (action === 'show-on-map') {
+      event.preventDefault();
+      showLocationOnMap(id);
+    }
+  }
+
+  function handleItineraryInput(event) {
+    var target = event.target;
+    var dayEl = target.closest('[data-day-id]');
+    if (!dayEl) return;
+    var day = findDay(dayEl.getAttribute('data-day-id'));
+    if (!day) return;
+
+    if (target.hasAttribute('data-day-date')) {
+      day.date = target.value;
+      var index = state.itinerary.indexOf(day);
+      var titleEl = dayEl.querySelector('.day-title');
+      if (titleEl) titleEl.textContent = dayLabel(day, index);
+      saveState();
+      renderReadiness();
+      renderPrint();
+      return;
+    }
+
+    var actEl = target.closest('[data-activity-id]');
+    if (!actEl) return;
+    var act = findActivity(day, actEl.getAttribute('data-activity-id'));
+    if (!act) return;
+
+    if (target.hasAttribute('data-act-time')) {
+      act.time = target.value;
+    } else if (target.hasAttribute('data-act-title')) {
+      act.title = target.value;
+      if (touchedActivities[act.id]) {
+        target.classList.toggle('invalid', !act.title.trim());
+        var errorEl = actEl.querySelector('[data-act-error]');
+        if (errorEl) errorEl.textContent = act.title.trim() ? '' : 'Judul kegiatan wajib diisi.';
+      }
+    } else if (target.hasAttribute('data-act-note')) {
+      act.note = target.value;
+    } else if (target.hasAttribute('data-act-location')) {
+      act.locationId = target.value || null;
+      saveState();
+      renderItinerary();
+      renderReadiness();
+      renderPrint();
+      return;
+    }
+    saveState();
+    renderReadiness();
+    renderPrint();
+  }
+
+  function handleItineraryBlur(event) {
+    var target = event.target;
+    if (!target.hasAttribute || !target.hasAttribute('data-act-title')) return;
+    var actEl = target.closest('[data-activity-id]');
+    if (!actEl) return;
+    touchedActivities[actEl.getAttribute('data-activity-id')] = true;
+    var dayEl = target.closest('[data-day-id]');
+    var day = dayEl ? findDay(dayEl.getAttribute('data-day-id')) : null;
+    var act = day ? findActivity(day, actEl.getAttribute('data-activity-id')) : null;
+    if (!act) return;
+    target.classList.toggle('invalid', !act.title.trim());
+    var errorEl = actEl.querySelector('[data-act-error]');
+    if (errorEl) errorEl.textContent = act.title.trim() ? '' : 'Judul kegiatan wajib diisi.';
+  }
+
+  /* ---------- Render: Budget ---------- */
+  var budgetFormError = {};
+  var lastGrandTotal = 0;
+
+  function budgetCategoryIcon(category) {
+    var icons = {
+      'Transport': 'fa-plane-departure',
+      'Akomodasi': 'fa-bed',
+      'Makan': 'fa-utensils',
+      'Tiket/Aktivitas': 'fa-ticket',
+      'Lain-lain': 'fa-ellipsis'
+    };
+    return icons[category] || 'fa-ellipsis';
+  }
+
+  function budgetTotals() {
+    var totals = {};
+    var grand = 0;
+    state.budget.items.forEach(function (item) {
+      var key = item.category || 'Lain-lain';
+      totals[key] = (totals[key] || 0) + item.amount;
+      grand += item.amount;
+    });
+    return { byCategory: totals, grand: grand };
+  }
+
+  function budgetCategoryOptions(selected) {
+    var options = '<option value="">— Pilih kategori —</option>';
+    BUDGET_CATEGORIES.forEach(function (cat) {
+      options += '<option value="' + escapeHtml(cat) + '"' + (cat === selected ? ' selected' : '') + '>' + escapeHtml(cat) + '</option>';
+    });
+    options += '<option value="__custom__"' + (selected && BUDGET_CATEGORIES.indexOf(selected) === -1 ? ' selected' : '') + '>Lainnya...</option>';
+    return options;
+  }
+
+  function renderBudget() {
+    var body = document.getElementById('budget-body');
+    if (!body) return;
+    var totals = budgetTotals();
+    var target = state.budget.target;
+    var diff = target - totals.grand;
+
+    var rows = state.budget.items.map(function (item) {
+      return '<tr data-budget-id="' + escapeHtml(item.id) + '">' +
+        '<td><span class="cat-label"><i class="fa-solid ' + budgetCategoryIcon(item.category || 'Lain-lain') + '" aria-hidden="true"></i>' + escapeHtml(item.category || 'Lain-lain') + '</span></td>' +
+        '<td class="num">' + formatRupiah(item.amount) + '</td>' +
+        '<td>' + (item.note ? escapeHtml(item.note) : '<span class="hint">—</span>') + '</td>' +
+        '<td class="num"><button type="button" class="btn icon danger-icon" data-action="delete-budget" data-id="' + escapeHtml(item.id) + '" title="Hapus pengeluaran" aria-label="Hapus pengeluaran"><i class="fa-solid fa-trash"></i></button></td>' +
+        '</tr>';
+    }).join('');
+
+    var categoryRows = Object.keys(totals.byCategory).map(function (cat) {
+      return '<div class="summary-row"><span class="cat-label"><i class="fa-solid ' + budgetCategoryIcon(cat) + '" aria-hidden="true"></i>' + escapeHtml(cat) + '</span><span>' + formatRupiah(totals.byCategory[cat]) + '</span></div>';
+    }).join('');
+
+    body.innerHTML = `
+      <div class="budget-top">
+        <label class="field inline-field">
+          <span class="label">Target Budget (opsional)</span>
+          <input type="text" inputmode="numeric" data-budget-target value="${target ? formatRupiah(target) : ''}" placeholder="Rp 0" aria-label="Target budget rupiah">
+        </label>
+      </div>
+      <div class="budget-form">
+        <label class="field">
+          <span class="label">Kategori <span class="req">*</span></span>
+          <select data-budget-category>${budgetCategoryOptions('')}</select>
+          <span class="error" data-budget-error="category"></span>
+        </label>
+        <label class="field" data-budget-custom-wrap hidden>
+          <span class="label">Nama kategori <span class="req">*</span></span>
+          <input type="text" data-budget-custom maxlength="40" placeholder="Contoh: Oleh-oleh">
+          <span class="error" data-budget-error="custom"></span>
+        </label>
+        <label class="field">
+          <span class="label">Jumlah (Rp) <span class="req">*</span></span>
+          <input type="text" inputmode="numeric" data-budget-amount placeholder="Rp 0" aria-label="Jumlah rupiah">
+          <span class="error" data-budget-error="amount"></span>
+        </label>
+        <label class="field">
+          <span class="label">Catatan</span>
+          <input type="text" data-budget-note maxlength="120" placeholder="Opsional">
+        </label>
+        <div class="budget-submit">
+          <button type="button" class="btn" data-action="add-budget"><i class="fa-solid fa-plus"></i> Tambah Pengeluaran</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Kategori</th><th class="num">Jumlah</th><th>Catatan</th><th class="num">Aksi</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="4"><div class="budget-empty"><span class="hint">Belum ada pengeluaran dicatat.</span><button type="button" class="btn secondary small" data-action="focus-budget"><i class="fa-solid fa-plus"></i> Catat pengeluaran pertama</button></div></td></tr>'}</tbody>
+        </table>
+      </div>
+      <div class="summary">
+        <div class="summary-group">
+          <div class="summary-row total"><span>Total per kategori</span><span></span></div>
+          ${categoryRows || '<div class="summary-row"><span class="hint">Belum ada data.</span><span></span></div>'}
+        </div>
+        <div class="summary-row total"><span>Total keseluruhan</span><span data-grand-total data-count-key="grand-total">${formatRupiah(lastGrandTotal)}</span></div>
+        <div class="summary-row per-person"><span>Biaya per peserta</span><span>${state.tripInfo.travelers.length ? formatRupiah(totals.grand / state.tripInfo.travelers.length) + ' / orang' : '—'}</span></div>
+        ${target
+          ? '<div class="summary-row ' + (diff < 0 ? 'negative' : 'positive') + '">' +
+            '<span>' + (diff < 0 ? 'Over budget' : 'Sisa budget') + '</span>' +
+            '<span>' + formatRupiah(Math.abs(diff)) + '</span></div>'
+          : '<div class="summary-row"><span>Target budget belum diisi</span><span>—</span></div>'}
+      </div>
+    `;
+
+    var grandEl = body.querySelector('[data-grand-total]');
+    animateNumber(grandEl, lastGrandTotal, totals.grand, formatRupiah);
+    lastGrandTotal = totals.grand;
+    applyBudgetErrors();
+  }
+
+  function applyBudgetErrors() {
+    var body = document.getElementById('budget-body');
+    if (!body) return;
+    ['category', 'custom', 'amount'].forEach(function (key) {
+      var errorEl = body.querySelector('[data-budget-error="' + key + '"]');
+      if (errorEl) errorEl.textContent = budgetFormError[key] || '';
+    });
+    var categoryEl = body.querySelector('[data-budget-category]');
+    var customEl = body.querySelector('[data-budget-custom]');
+    var amountEl = body.querySelector('[data-budget-amount]');
+    if (categoryEl) categoryEl.classList.toggle('invalid', !!budgetFormError.category);
+    if (customEl) customEl.classList.toggle('invalid', !!budgetFormError.custom);
+    if (amountEl) amountEl.classList.toggle('invalid', !!budgetFormError.amount);
+  }
+
+  function addBudgetItem() {
+    var body = document.getElementById('budget-body');
+    var select = body.querySelector('[data-budget-category]');
+    var customInput = body.querySelector('[data-budget-custom]');
+    var amountInput = body.querySelector('[data-budget-amount]');
+    var noteInput = body.querySelector('[data-budget-note]');
+    budgetFormError = {};
+
+    var category = select.value;
+    if (category === '__custom__') {
+      category = customInput.value.trim();
+      if (!category) budgetFormError.custom = 'Nama kategori wajib diisi.';
+    } else if (!category) {
+      budgetFormError.category = 'Pilih kategori.';
+    }
+
+    var amountRaw = amountInput.value.trim();
+    var amount = parseRupiahInput(amountRaw);
+    if (!amountRaw.replace(/\D/g, '') || !isFinite(amount) || amount < 0) {
+      budgetFormError.amount = 'Isi jumlah yang valid (tidak boleh negatif).';
+    }
+
+    if (Object.keys(budgetFormError).length) {
+      applyBudgetErrors();
+      return;
+    }
+
+    state.budget.items.push({
+      id: genId('b'),
+      category: category,
+      amount: amount,
+      note: noteInput.value.trim()
+    });
+    saveState();
+    renderBudget();
+    renderReadiness();
+    renderPrint();
+    toast('Pengeluaran ditambahkan.');
+  }
+
+  function deleteBudgetItem(id) {
+    var item = state.budget.items.find(function (entry) { return entry.id === id; });
+    if (!item) return;
+    var index = state.budget.items.indexOf(item);
+    state.budget.items = state.budget.items.filter(function (entry) { return entry.id !== id; });
+    saveState();
+    renderBudget();
+    renderReadiness();
+    renderPrint();
+    toast('Pengeluaran dihapus.', false, 'Urungkan', function () {
+      state.budget.items.splice(index, 0, item);
+      saveState();
+      renderBudget();
+      renderReadiness();
+      renderPrint();
+    });
+  }
+
+  function handleBudgetClick(event) {
+    var actionEl = event.target.closest('[data-action]');
+    if (!actionEl) return;
+    var action = actionEl.getAttribute('data-action');
+    if (action === 'add-budget') {
+      addBudgetItem();
+    } else if (action === 'focus-budget') {
+      var amount = document.querySelector('#budget-body [data-budget-category]');
+      if (amount) amount.focus();
+    } else if (action === 'delete-budget') {
+      deleteBudgetItem(actionEl.getAttribute('data-id'));
+    }
+  }
+
+  function handleBudgetInput(event) {
+    var target = event.target;
+    if (target.hasAttribute('data-budget-target')) {
+      var targetDigits = target.value.replace(/\D/g, '');
+      var value = targetDigits ? Number(targetDigits) : 0;
+      state.budget.target = value;
+      target.value = targetDigits ? formatRupiah(value) : '';
+      saveState();
+      var summary = document.querySelector('#budget-body .summary');
+      if (summary) {
+        var totals = budgetTotals();
+        var diff = state.budget.target - totals.grand;
+        var rows = summary.querySelectorAll('.summary-row');
+        var last = rows[rows.length - 1];
+        if (last) {
+          if (state.budget.target) {
+            last.className = 'summary-row ' + (diff < 0 ? 'negative' : 'positive');
+            last.children[0].textContent = diff < 0 ? 'Over budget' : 'Sisa budget';
+            last.children[1].textContent = formatRupiah(Math.abs(diff));
+          } else {
+            last.className = 'summary-row';
+            last.children[0].textContent = 'Target budget belum diisi';
+            last.children[1].textContent = '—';
+          }
+        }
+      }
+      renderReadiness();
+      renderPrint();
+      return;
+    }
+    if (target.hasAttribute('data-budget-category')) {
+      var wrap = document.querySelector('#budget-body [data-budget-custom-wrap]');
+      if (wrap) wrap.hidden = target.value !== '__custom__';
+      budgetFormError.category = '';
+      budgetFormError.custom = '';
+      applyBudgetErrors();
+      return;
+    }
+    if (target.hasAttribute('data-budget-custom')) {
+      budgetFormError.custom = target.value.trim() ? '' : budgetFormError.custom;
+      applyBudgetErrors();
+      return;
+    }
+    if (target.hasAttribute('data-budget-amount')) {
+      var amountDigits = target.value.replace(/\D/g, '');
+      target.value = amountDigits ? formatRupiah(Number(amountDigits)) : '';
+      budgetFormError.amount = amountDigits ? '' : budgetFormError.amount;
+      applyBudgetErrors();
+    }
+  }
+
+  function handleBudgetBlur(event) {
+    var target = event.target;
+    if (target.hasAttribute('data-budget-category')) {
+      budgetFormError.category = target.value ? '' : 'Pilih kategori.';
+    } else if (target.hasAttribute('data-budget-custom')) {
+      budgetFormError.custom = target.value.trim() ? '' : 'Nama kategori wajib diisi.';
+    } else if (target.hasAttribute('data-budget-amount')) {
+      budgetFormError.amount = target.value.replace(/\D/g, '')
+        ? ''
+        : 'Isi jumlah yang valid (tidak boleh negatif).';
+    } else {
+      return;
+    }
+    applyBudgetErrors();
+  }
+
+  /* ---------- Render: Packing ---------- */
+  var packingError = '';
+
+  function packingProgress(list) {
+    var total = list.length;
+    var done = list.filter(function (item) { return item.checked; }).length;
+    return { total: total, done: done };
+  }
+
+  function packingCategoryIcon(category) {
+    var icons = {
+      'Pakaian': 'fa-shirt',
+      'Elektronik': 'fa-plug',
+      'Dokumen': 'fa-file-lines',
+      'Toiletries': 'fa-pump-soap',
+      'Lain-lain': 'fa-box'
+    };
+    return icons[category] || 'fa-box';
+  }
+
+  function renderPacking() {
+    var body = document.getElementById('packing-body');
+    if (!body) return;
+    var oldProgress = {};
+    body.querySelectorAll('.progress-fill[data-progress-key]').forEach(function (bar) {
+      oldProgress[bar.getAttribute('data-progress-key')] = bar.style.width || '0%';
+    });
+    var prevName = body.querySelector('[data-packing-name]');
+    var prevCategory = body.querySelector('[data-packing-category]');
+    var keepName = prevName ? prevName.value : '';
+    var keepCategory = prevCategory ? prevCategory.value : PACKING_CATEGORIES[0];
+    var overall = packingProgress(state.packingList);
+    var header = document.getElementById('packing-progress');
+    if (header) {
+      header.textContent = overall.total ? overall.done + '/' + overall.total + ' sudah dipacking' : '';
+      header.hidden = !overall.total;
+    }
+
+    var groups = PACKING_CATEGORIES.map(function (cat) {
+      return { name: cat, items: state.packingList.filter(function (item) { return item.category === cat; }) };
+    }).filter(function (group) { return group.items.length; });
+
+    var groupsHtml = groups.map(function (group) {
+      var progress = packingProgress(group.items);
+      return '<div class="packing-group">' +
+        '<div class="group-header"><h3><i class="fa-solid ' + packingCategoryIcon(group.name) + '" aria-hidden="true"></i>' + escapeHtml(group.name) + '</h3>' +
+        '<span class="progress-badge">' + progress.done + '/' + progress.total + ' sudah dipacking</span></div>' +
+        '<div class="progress-track" role="progressbar" aria-valuenow="' + Math.round(progress.total ? progress.done / progress.total * 100 : 0) + '" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" data-progress-key="packing-' + escapeHtml(group.name) + '" style="width:' + (oldProgress['packing-' + group.name] || '0%') + '"></div></div>' +
+        group.items.map(function (item) {
+          return '<div class="check-row" data-packing-id="' + escapeHtml(item.id) + '">' +
+            '<label class="check-label"><input type="checkbox" data-action="toggle-packing" data-id="' + escapeHtml(item.id) + '"' + (item.checked ? ' checked' : '') + '>' +
+            '<span class="check-box" aria-hidden="true"><i class="fa-regular fa-circle"></i><i class="fa-solid fa-circle-check"></i></span><span class="' + (item.checked ? 'checked-text' : '') + '">' + escapeHtml(item.item) + '</span></label>' +
+            '<div class="row-actions-inline">' +
+            '<button type="button" class="btn icon danger-icon" data-action="delete-packing" data-id="' + escapeHtml(item.id) + '" title="Hapus item" aria-label="Hapus item"><i class="fa-solid fa-trash"></i></button>' +
+            '</div></div>';
+        }).join('') +
+        '</div>';
+    }).join('');
+
+    body.innerHTML = `
+      <div class="quick-add">
+        <input type="text" data-packing-name value="${escapeHtml(keepName)}" placeholder="Nama item (mis. Baju renang)" maxlength="80">
+        <select data-packing-category>${PACKING_CATEGORIES.map(function (cat) {
+          return '<option value="' + escapeHtml(cat) + '"' + (cat === keepCategory ? ' selected' : '') + '>' + escapeHtml(cat) + '</option>';
+        }).join('')}</select>
+        <button type="button" class="btn" data-action="add-packing"><i class="fa-solid fa-plus"></i> Tambah Item Cepat</button>
+        <span class="error" data-packing-error>${escapeHtml(packingError)}</span>
+      </div>
+      ${groupsHtml || '<div class="empty-state"><i class="empty-icon fa-solid fa-suitcase-rolling"></i><p>Belum ada item packing.</p><button type="button" class="btn big" data-action="focus-packing"><i class="fa-solid fa-plus"></i> Tambah item pertama</button></div>'}
+    `;
+    body.querySelectorAll('.progress-fill[data-progress-key]').forEach(function (bar) {
+      var key = bar.getAttribute('data-progress-key');
+      var category = key.replace('packing-', '');
+      var group = state.packingList.filter(function (item) { return item.category === category; });
+      var progress = packingProgress(group);
+      var width = progress.total ? Math.round(progress.done / progress.total * 100) : 0;
+      requestAnimationFrame(function () { bar.style.width = width + '%'; });
+    });
+    var nameInput = body.querySelector('[data-packing-name]');
+    if (nameInput && packingError) nameInput.classList.add('invalid');
+  }
+
+  function addPackingItem() {
+    var body = document.getElementById('packing-body');
+    var nameInput = body.querySelector('[data-packing-name]');
+    var categoryInput = body.querySelector('[data-packing-category]');
+    var name = nameInput.value.trim();
+    if (!name) {
+      packingError = 'Nama item wajib diisi.';
+      nameInput.classList.add('invalid');
+      body.querySelector('[data-packing-error]').textContent = packingError;
+      nameInput.focus();
+      return;
+    }
+    packingError = '';
+    state.packingList.push({
+      id: genId('p'),
+      item: name,
+      category: categoryInput.value,
+      checked: false
+    });
+    nameInput.value = '';
+    saveState();
+    renderPacking();
+    renderReadiness();
+    renderPrint();
+    var fresh = document.querySelector('#packing-body [data-packing-name]');
+    if (fresh) fresh.focus();
+  }
+
+  function deletePackingItem(id) {
+    var item = state.packingList.find(function (entry) { return entry.id === id; });
+    if (!item) return;
+    var index = state.packingList.indexOf(item);
+    state.packingList = state.packingList.filter(function (entry) { return entry.id !== id; });
+    saveState();
+    renderPacking();
+    renderReadiness();
+    renderPrint();
+    toast('Item packing dihapus.', false, 'Urungkan', function () {
+      state.packingList.splice(index, 0, item);
+      saveState();
+      renderPacking();
+      renderReadiness();
+      renderPrint();
+    });
+  }
+
+  function handlePackingClick(event) {
+    var actionEl = event.target.closest('[data-action]');
+    if (!actionEl) return;
+    var action = actionEl.getAttribute('data-action');
+    if (action === 'add-packing') {
+      addPackingItem();
+    } else if (action === 'focus-packing') {
+      var input = document.querySelector('#packing-body [data-packing-name]');
+      if (input) input.focus();
+    } else if (action === 'delete-packing') {
+      deletePackingItem(actionEl.getAttribute('data-id'));
+    }
+  }
+
+  function handlePackingChange(event) {
+    var target = event.target;
+    if (target.getAttribute('data-action') !== 'toggle-packing') return;
+    var id = target.getAttribute('data-id');
+    var item = state.packingList.find(function (entry) { return entry.id === id; });
+    if (!item) return;
+    item.checked = target.checked;
+    saveState();
+    renderPacking();
+    renderReadiness();
+    renderPrint();
+  }
+
+  function handlePackingKeydown(event) {
+    if (event.key === 'Enter' && event.target.hasAttribute('data-packing-name')) {
+      event.preventDefault();
+      addPackingItem();
+    }
+  }
+
+  function handlePackingBlur(event) {
+    if (!event.target.hasAttribute('data-packing-name')) return;
+    packingError = event.target.value.trim() ? '' : 'Nama item wajib diisi.';
+    var error = document.querySelector('#packing-body [data-packing-error]');
+    if (error) error.textContent = packingError;
+    event.target.classList.toggle('invalid', !!packingError);
+  }
+
+  function handlePackingInput(event) {
+    if (!event.target.hasAttribute('data-packing-name') || !event.target.value.trim()) return;
+    packingError = '';
+    event.target.classList.remove('invalid');
+    var error = document.querySelector('#packing-body [data-packing-error]');
+    if (error) error.textContent = '';
+  }
+
+  /* ---------- Render: Documents ---------- */
+  var editingDocId = null;
+  var docError = '';
+
+  function documentIcon(name) {
+    var value = String(name || '').toLowerCase();
+    if (value.indexOf('paspor') !== -1) return 'fa-passport';
+    if (value.indexOf('tiket') !== -1) return 'fa-ticket';
+    if (value.indexOf('hotel') !== -1 || value.indexOf('booking') !== -1) return 'fa-hotel';
+    if (value.indexOf('asuransi') !== -1) return 'fa-shield-halved';
+    if (value.indexOf('visa') !== -1) return 'fa-stamp';
+    return 'fa-file-lines';
+  }
+
+  function renderDocuments() {
+    var body = document.getElementById('documents-body');
+    if (!body) return;
+    var rows = state.documents.map(function (doc) {
+      if (editingDocId === doc.id) {
+        return '<div class="check-row editing" data-doc-id="' + escapeHtml(doc.id) + '">' +
+          '<input type="text" class="doc-edit-name" data-doc-edit value="' + escapeHtml(doc.name) + '" maxlength="100">' +
+          '<span class="error" data-doc-edit-error></span>' +
+          '<div class="row-actions-inline">' +
+          '<button type="button" class="btn small" data-action="save-doc" data-id="' + escapeHtml(doc.id) + '">Simpan</button>' +
+          '<button type="button" class="btn small secondary" data-action="cancel-doc">Batal</button>' +
+          '</div></div>';
+      }
+      return '<div class="check-row" data-doc-id="' + escapeHtml(doc.id) + '">' +
+        '<i class="doc-icon fa-solid ' + documentIcon(doc.name) + '" aria-hidden="true"></i>' +
+        '<label class="check-label"><input type="checkbox" data-action="toggle-doc" data-id="' + escapeHtml(doc.id) + '"' + (doc.checked ? ' checked' : '') + '>' +
+        '<span class="check-box" aria-hidden="true"><i class="fa-regular fa-circle"></i><i class="fa-solid fa-circle-check"></i></span>' +
+        '<span class="' + (doc.checked ? 'checked-text' : '') + '">' + escapeHtml(doc.name) + '</span></label>' +
+        '<div class="row-actions-inline">' +
+        '<button type="button" class="btn icon" data-action="edit-doc" data-id="' + escapeHtml(doc.id) + '" title="Edit dokumen" aria-label="Edit dokumen"><i class="fa-solid fa-pen"></i></button>' +
+        '<button type="button" class="btn icon danger-icon" data-action="delete-doc" data-id="' + escapeHtml(doc.id) + '" title="Hapus dokumen" aria-label="Hapus dokumen"><i class="fa-solid fa-trash"></i></button>' +
+        '</div></div>';
+    }).join('');
+
+    body.innerHTML = `
+      <div class="quick-add">
+        <input type="text" data-doc-name placeholder="Tambah dokumen lain (mis. SIM Internasional)" maxlength="100">
+        <button type="button" class="btn" data-action="add-doc"><i class="fa-solid fa-plus"></i> Tambah Dokumen</button>
+        <span class="error" data-doc-error>${escapeHtml(docError)}</span>
+      </div>
+      ${rows || '<div class="empty-state"><i class="empty-icon fa-solid fa-file-contract"></i><p>Belum ada dokumen di checklist.</p><button type="button" class="btn big" data-action="focus-doc"><i class="fa-solid fa-plus"></i> Tambah dokumen pertama</button></div>'}
+    `;
+    var nameInput = body.querySelector('[data-doc-name]');
+    if (nameInput && docError) nameInput.classList.add('invalid');
+  }
+
+  function addDocument() {
+    var body = document.getElementById('documents-body');
+    var nameInput = body.querySelector('[data-doc-name]');
+    var name = nameInput.value.trim();
+    if (!name) {
+      docError = 'Nama dokumen wajib diisi.';
+      nameInput.classList.add('invalid');
+      body.querySelector('[data-doc-error]').textContent = docError;
+      nameInput.focus();
+      return;
+    }
+    docError = '';
+    state.documents.push({ id: genId('doc'), name: name, checked: false });
+    saveState();
+    renderDocuments();
+    renderReadiness();
+    renderPrint();
+    var fresh = document.querySelector('#documents-body [data-doc-name]');
+    if (fresh) fresh.focus();
+  }
+
+  function deleteDocument(id) {
+    var doc = state.documents.find(function (entry) { return entry.id === id; });
+    if (!doc) return;
+    var index = state.documents.indexOf(doc);
+    state.documents = state.documents.filter(function (entry) { return entry.id !== id; });
+    if (editingDocId === id) editingDocId = null;
+    saveState();
+    renderDocuments();
+    renderReadiness();
+    renderPrint();
+    toast('Dokumen dihapus.', false, 'Urungkan', function () {
+      state.documents.splice(index, 0, doc);
+      saveState();
+      renderDocuments();
+      renderReadiness();
+      renderPrint();
+    });
+  }
+
+  function handleDocumentsClick(event) {
+    var actionEl = event.target.closest('[data-action]');
+    if (!actionEl) return;
+    var action = actionEl.getAttribute('data-action');
+    var id = actionEl.getAttribute('data-id');
+    if (action === 'add-doc') {
+      addDocument();
+    } else if (action === 'focus-doc') {
+      var input = document.querySelector('#documents-body [data-doc-name]');
+      if (input) input.focus();
+    } else if (action === 'delete-doc') {
+      deleteDocument(id);
+    } else if (action === 'edit-doc') {
+      editingDocId = id;
+      renderDocuments();
+      var input = document.querySelector('#documents-body [data-doc-edit]');
+      if (input) input.focus();
+    } else if (action === 'cancel-doc') {
+      editingDocId = null;
+      renderDocuments();
+    } else if (action === 'save-doc') {
+      var row = actionEl.closest('[data-doc-id]');
+      var doc = state.documents.find(function (entry) { return entry.id === id; });
+      if (!row || !doc) return;
+      var input = row.querySelector('[data-doc-edit]');
+      var name = input.value.trim();
+      if (!name) {
+        input.classList.add('invalid');
+        var error = row.querySelector('[data-doc-edit-error]');
+        if (error) error.textContent = 'Nama dokumen wajib diisi.';
+        return;
+      }
+      doc.name = name;
+      editingDocId = null;
+      saveState();
+      renderDocuments();
+      renderReadiness();
+      renderPrint();
+    }
+  }
+
+  function handleDocumentsChange(event) {
+    var target = event.target;
+    if (target.getAttribute('data-action') !== 'toggle-doc') return;
+    var id = target.getAttribute('data-id');
+    var doc = state.documents.find(function (entry) { return entry.id === id; });
+    if (!doc) return;
+    doc.checked = target.checked;
+    saveState();
+    renderDocuments();
+    renderReadiness();
+    renderPrint();
+  }
+
+  function handleDocumentsKeydown(event) {
+    if (event.key !== 'Enter') return;
+    if (event.target.hasAttribute('data-doc-name')) {
+      event.preventDefault();
+      addDocument();
+    } else if (event.target.hasAttribute('data-doc-edit')) {
+      event.preventDefault();
+      var row = event.target.closest('[data-doc-id]');
+      if (!row) return;
+      var btn = row.querySelector('[data-action="save-doc"]');
+      if (btn) btn.click();
+    }
+  }
+
+  function handleDocumentsBlur(event) {
+    if (event.target.hasAttribute('data-doc-edit')) {
+      var row = event.target.closest('[data-doc-id]');
+      var editError = row && row.querySelector('[data-doc-edit-error]');
+      var editInvalid = !event.target.value.trim();
+      event.target.classList.toggle('invalid', editInvalid);
+      if (editError) editError.textContent = editInvalid ? 'Nama dokumen wajib diisi.' : '';
+      return;
+    }
+    if (!event.target.hasAttribute('data-doc-name')) return;
+    docError = event.target.value.trim() ? '' : 'Nama dokumen wajib diisi.';
+    var error = document.querySelector('#documents-body [data-doc-error]');
+    if (error) error.textContent = docError;
+    event.target.classList.toggle('invalid', !!docError);
+  }
+
+  function handleDocumentsInput(event) {
+    var target = event.target;
+    if (target.hasAttribute('data-doc-edit')) {
+      if (!target.value.trim()) return;
+      target.classList.remove('invalid');
+      var row = target.closest('[data-doc-id]');
+      var editError = row && row.querySelector('[data-doc-edit-error]');
+      if (editError) editError.textContent = '';
+      return;
+    }
+    if (!target.hasAttribute('data-doc-name') || !target.value.trim()) return;
+    docError = '';
+    target.classList.remove('invalid');
+    var error = document.querySelector('#documents-body [data-doc-error]');
+    if (error) error.textContent = '';
+  }
+
+  /* ---------- Render: Print ---------- */
+  function printEmpty(text) {
+    return '<p class="print-empty">' + escapeHtml(text || 'Belum diisi') + '</p>';
+  }
+
+  function renderPrint() {
+    var info = state.tripInfo;
+    var cover = document.getElementById('print-cover');
+    if (cover) {
+      var dateRange = '';
+      if (info.startDate && info.endDate) {
+        dateRange = formatDateID(info.startDate) + ' – ' + formatDateID(info.endDate);
+      } else if (info.startDate) {
+        dateRange = 'Mulai ' + formatDateID(info.startDate);
+      } else if (info.endDate) {
+        dateRange = 'Sampai ' + formatDateID(info.endDate);
+      }
+      cover.innerHTML =
+        '<h1>' + escapeHtml(info.name.trim() || 'Trip Tanpa Nama') + '</h1>' +
+        '<p class="cover-route">' + escapeHtml(info.originCity.trim() || '—') + ' → ' + escapeHtml(info.destinationCity.trim() || '—') + '</p>' +
+        '<p class="cover-meta">' + escapeHtml(dateRange || 'Tanggal belum diisi') + ' · ' + info.travelers.length + ' peserta' +
+        (info.travelers.length ? ' (' + escapeHtml(info.travelers.join(', ')) + ')' : '') + '</p>';
+    }
+
+    var tripInfoPrint = document.getElementById('print-trip-info');
+    if (tripInfoPrint) {
+      tripInfoPrint.innerHTML =
+        '<dl class="print-dl">' +
+        '<dt>Nama Trip</dt><dd>' + escapeHtml(info.name.trim() || 'Belum diisi') + '</dd>' +
+        '<dt>Kota Asal</dt><dd>' + escapeHtml(info.originCity.trim() || 'Belum diisi') + '</dd>' +
+        '<dt>Kota Tujuan</dt><dd>' + escapeHtml(info.destinationCity.trim() || 'Belum diisi') + '</dd>' +
+        '<dt>Tanggal</dt><dd>' + escapeHtml((info.startDate ? formatDateID(info.startDate) : '—') + ' s/d ' + (info.endDate ? formatDateID(info.endDate) : '—')) + '</dd>' +
+        '<dt>Peserta</dt><dd>' + (info.travelers.length ? escapeHtml(info.travelers.join(', ')) : 'Belum diisi') + ' (' + info.travelers.length + ' orang)</dd>' +
+        '</dl>';
+    }
+
+    var locationsPrint = document.getElementById('print-locations');
+    if (locationsPrint) {
+      if (!state.locations.length) {
+        locationsPrint.innerHTML = printEmpty();
+      } else {
+        locationsPrint.innerHTML = '<ul class="print-list locations">' + state.locations.map(function (loc, index) {
+          return '<li><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span class="loc-num">' + (index + 1) + '.</span> <strong>' + escapeHtml(loc.name) + '</strong>' +
+            (loc.note ? ' — ' + escapeHtml(loc.note) : '') +
+            ' <span class="print-status">' + (loc.visited
+              ? '<i class="fa-solid fa-circle-check"></i> Sudah dikunjungi'
+              : '<i class="fa-regular fa-circle"></i> Belum dikunjungi') + '</span></li>';
+        }).join('') + '</ul>';
+      }
+    }
+
+    var itineraryPrint = document.getElementById('print-itinerary');
+    if (itineraryPrint) {
+      if (!state.itinerary.length) {
+        itineraryPrint.innerHTML = printEmpty();
+      } else {
+        itineraryPrint.innerHTML = state.itinerary.map(function (day, index) {
+          var activities = day.activities.length
+            ? '<ul class="print-list">' + day.activities.map(function (act) {
+                var linked = act.locationId ? state.locations.find(function (loc) { return loc.id === act.locationId; }) : null;
+                return '<li>' +
+                  (act.time ? '<span class="print-time">' + escapeHtml(act.time) + '</span> ' : '') +
+                  '<strong>' + escapeHtml(act.title.trim() || '(tanpa judul)') + '</strong>' +
+                  (linked ? ' <span class="print-loc">@ ' + escapeHtml(linked.name) + '</span>' : '') +
+                  (act.note ? '<div class="print-note">' + escapeHtml(act.note) + '</div>' : '') +
+                  '</li>';
+              }).join('') + '</ul>'
+            : '<p class="print-empty">Belum ada kegiatan.</p>';
+          return '<div class="print-day">' +
+            '<h3>' + escapeHtml(dayLabel(day, index)) + '</h3>' + activities + '</div>';
+        }).join('');
+      }
+    }
+
+    var budgetPrint = document.getElementById('print-budget');
+    if (budgetPrint) {
+      var totals = budgetTotals();
+      var cats = Object.keys(totals.byCategory);
+      if (!state.budget.items.length) {
+        budgetPrint.innerHTML = printEmpty();
+      } else {
+        budgetPrint.innerHTML =
+          '<table class="print-table"><thead><tr><th>Kategori</th><th class="num">Total</th></tr></thead><tbody>' +
+          cats.map(function (cat) {
+            return '<tr><td>' + escapeHtml(cat) + '</td><td class="num">' + formatRupiah(totals.byCategory[cat]) + '</td></tr>';
+          }).join('') +
+          '<tr class="print-grand"><td>Grand Total</td><td class="num">' + formatRupiah(totals.grand) + '</td></tr>' +
+          '<tr><td>Biaya per peserta</td><td class="num">' + (info.travelers.length ? formatRupiah(totals.grand / info.travelers.length) : '—') + '</td></tr>' +
+          (state.budget.target
+            ? '<tr><td>Target Budget</td><td class="num">' + formatRupiah(state.budget.target) + '</td></tr>' +
+              '<tr><td>' + (state.budget.target - totals.grand < 0 ? 'Over budget' : 'Sisa budget') + '</td><td class="num">' +
+              formatRupiah(Math.abs(state.budget.target - totals.grand)) + '</td></tr>'
+            : '') +
+          '</tbody></table>';
+      }
+    }
+
+    var packingPrint = document.getElementById('print-packing');
+    if (packingPrint) {
+      if (!state.packingList.length) {
+        packingPrint.innerHTML = printEmpty();
+      } else {
+        packingPrint.innerHTML = PACKING_CATEGORIES.map(function (cat) {
+          var items = state.packingList.filter(function (item) { return item.category === cat; });
+          if (!items.length) return '';
+          return '<div class="print-group"><h3><i class="fa-solid ' + packingCategoryIcon(cat) + '"></i> ' + escapeHtml(cat) + '</h3><ul class="print-checklist">' +
+            items.map(function (item) {
+              return '<li><i class="' + (item.checked ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle') + '" aria-hidden="true"></i> ' + escapeHtml(item.item) + '</li>';
+            }).join('') + '</ul></div>';
+        }).join('');
+      }
+    }
+
+    var documentsPrint = document.getElementById('print-documents');
+    if (documentsPrint) {
+      if (!state.documents.length) {
+        documentsPrint.innerHTML = printEmpty();
+      } else {
+        documentsPrint.innerHTML = '<ul class="print-checklist">' + state.documents.map(function (doc) {
+          return '<li><i class="fa-solid ' + documentIcon(doc.name) + '" aria-hidden="true"></i> <i class="' +
+            (doc.checked ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle') + '" aria-hidden="true"></i> ' + escapeHtml(doc.name) + '</li>';
+        }).join('') + '</ul>';
+      }
+    }
+    var footerTrip = document.querySelector('.print-footer-trip');
+    if (footerTrip) footerTrip.textContent = info.name.trim() || 'Trip Planner';
+  }
+
+  /* ---------- Footer: export / import / reset ---------- */
+  function renderFooter() {
+    var footer = document.getElementById('app-footer');
+    if (!footer) return;
+    footer.innerHTML = `
+      <div class="footer-actions">
+        <button type="button" class="btn secondary" data-action="export-json">Export JSON</button>
+        <button type="button" class="btn secondary" data-action="import-json">Import JSON</button>
+        <button type="button" class="btn secondary" data-action="export-pdf">Export PDF</button>
+        <input type="file" accept="application/json,.json" id="import-file" hidden>
+      </div>
+      <div class="danger-zone">
+        <button type="button" class="btn danger" data-action="reset-all">Reset Semua Data</button>
+      </div>
+    `;
+  }
+
+  function exportJson() {
+    var name = state.tripInfo.name.trim() || 'trip';
+    var slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'trip';
+    var filename = slug + '-' + toISODate(new Date()) + '.json';
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('File JSON diunduh: ' + filename);
+  }
+
+  function importJsonFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var parsed;
+      try {
+        parsed = JSON.parse(String(reader.result));
+      } catch (err) {
+        toast('File JSON tidak valid.', true);
+        return;
+      }
+      if (!parsed || typeof parsed !== 'object' || !('version' in parsed) || !parsed.tripInfo || typeof parsed.tripInfo !== 'object') {
+        toast('Struktur file tidak dikenali (butuh field version & tripInfo).', true);
+        return;
+      }
+      if (!confirm('Import akan menimpa semua data saat ini. Lanjutkan?')) return;
+      state = normalizeState(parsed);
+      collapsedDays = {};
+      touchedActivities = {};
+      editingLocationId = null;
+      editingDocId = null;
+      budgetFormError = {};
+      packingError = '';
+      docError = '';
+      saveNow();
+      renderAll();
+      if (map) {
+        syncMarkersFromState();
+        syncOriginMarker();
+        centerOnDestination();
+      }
+      toast('Data berhasil diimport.');
+    };
+    reader.onerror = function () {
+      toast('Gagal membaca file.', true);
+    };
+    reader.readAsText(file);
+  }
+
+  function resetAllData() {
+    if (!confirm('Hapus SEMUA data trip? Tindakan ini tidak bisa dibatalkan.')) return;
+    if (!confirm('Yakin? Semua itinerary, lokasi, budget, packing list, dan dokumen akan hilang.')) return;
+    state = defaultState();
+    collapsedDays = {};
+    touchedActivities = {};
+    editingLocationId = null;
+    editingDocId = null;
+    budgetFormError = {};
+    packingError = '';
+    docError = '';
+    saveNow();
+    renderAll();
+    if (map) {
+      syncMarkersFromState();
+      syncOriginMarker();
+    }
+    toast('Semua data dihapus. Mulai trip baru.');
+  }
+
+  function handleFooterClick(event) {
+    var actionEl = event.target.closest('[data-action]');
+    if (!actionEl) return;
+    var action = actionEl.getAttribute('data-action');
+    if (action === 'export-json') {
+      exportJson();
+    } else if (action === 'import-json') {
+      var input = document.getElementById('import-file');
+      if (input) input.click();
+    } else if (action === 'export-pdf') {
+      renderPrint();
+      window.print();
+    } else if (action === 'reset-all') {
+      resetAllData();
+    }
+  }
+
+  function renderAll() {
+    renderTripInfo();
+    renderLocations();
+    renderItinerary();
+    renderBudget();
+    renderPacking();
+    renderDocuments();
+    renderPrint();
+    renderReadiness();
+  }
+
+  /* ---------- Init ---------- */
+  function init() {
+    var infoBody = document.getElementById('trip-info-body');
+    infoBody.addEventListener('input', handleTripInfoInput);
+    infoBody.addEventListener('blur', handleTripInfoBlur, true);
+    infoBody.addEventListener('click', handleTripInfoClick);
+
+    buildMapBody();
+    var mapBody = document.getElementById('map-body');
+    mapBody.addEventListener('click', handleMapClick);
+    mapBody.addEventListener('input', handleMapInput);
+    mapBody.addEventListener('input', handleCoordinateInput);
+    mapBody.addEventListener('change', handleMapChange);
+    mapBody.addEventListener('blur', handleMapBlur, true);
+    mapBody.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && event.target.id === 'place-search') {
+        event.preventDefault();
+        searchPlace();
+      }
+    });
+
+    var itineraryBody = document.getElementById('itinerary-body');
+    itineraryBody.addEventListener('click', handleItineraryClick);
+    itineraryBody.addEventListener('input', handleItineraryInput);
+    itineraryBody.addEventListener('blur', handleItineraryBlur, true);
+
+    var budgetBody = document.getElementById('budget-body');
+    budgetBody.addEventListener('click', handleBudgetClick);
+    budgetBody.addEventListener('input', handleBudgetInput);
+    budgetBody.addEventListener('blur', handleBudgetBlur, true);
+
+    var packingBody = document.getElementById('packing-body');
+    packingBody.addEventListener('click', handlePackingClick);
+    packingBody.addEventListener('input', handlePackingInput);
+    packingBody.addEventListener('change', handlePackingChange);
+    packingBody.addEventListener('keydown', handlePackingKeydown);
+    packingBody.addEventListener('blur', handlePackingBlur, true);
+
+    var documentsBody = document.getElementById('documents-body');
+    documentsBody.addEventListener('click', handleDocumentsClick);
+    documentsBody.addEventListener('input', handleDocumentsInput);
+    documentsBody.addEventListener('change', handleDocumentsChange);
+    documentsBody.addEventListener('keydown', handleDocumentsKeydown);
+    documentsBody.addEventListener('blur', handleDocumentsBlur, true);
+
+    renderFooter();
+    var footer = document.getElementById('app-footer');
+    footer.addEventListener('click', handleFooterClick);
+    footer.addEventListener('change', function (event) {
+      if (event.target.id === 'import-file') {
+        importJsonFile(event.target.files && event.target.files[0]);
+        event.target.value = '';
+      }
+    });
+
+    renderAll();
+    initMap();
+    initJumpNav();
+    revealSections();
+    if (migrated) saveNow();
+
+    window.addEventListener('online', function () {
+      if (mapFailed) restoreMap();
+    });
+    window.addEventListener('offline', function () {
+      showMapFallback();
+    });
+
+    if (startMessage) toast('Mulai trip baru.');
+    if (storageBroken) toast('Gagal menyimpan otomatis, data hanya tersimpan sementara di sesi ini.', true);
+  }
+
+  window.addEventListener('beforeunload', function () {
+    if (saveTimer) saveNow();
+  });
+
+  window.addEventListener('beforeprint', function () {
+    renderPrint();
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>
